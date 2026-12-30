@@ -3,6 +3,8 @@ import {connect} from "./cloud.js";
 import {show as showBait} from "./bait3d.js";
 import {canSwim, swim} from "./fish3d.js";
 import {openLog} from "./log.js";
+import {openGuide} from "./guide.js";
+import {askFish} from "./identify.js";
 import {openMap} from "./map.js";
 import {stop} from "./stage3d.js";
 
@@ -19,7 +21,7 @@ const state = {pos: null, radius: saved.get("radius") || 50, filter: "all", plac
 // On claude.ai the page may not call other sites or ask for the position: build.py --artifact ships that data beside it.
 const HOSTED = !!document.querySelector("meta[name=hosted]");
 let snapshot, geo;
-let ponds, spots, waters, dams, species, baits, rules, weather, map, log, run = 0;
+let ponds, spots, waters, dams, species, baits, rules, weather, map, log, guide, run = 0;
 
 /** el("p.note", "text", child, ...): text is always inserted as text, never as HTML. */
 function el(tag, ...kids) {
@@ -359,6 +361,14 @@ function picture(s) {
   return el("div", box, credit, canSwim(s.id) && btn);
 }
 
+/** What the law says about size, and the ruler. A fish without a rule says so. Private ponds set their own rules. */
+function sizeRow(s) {
+  if (s.where.join() === "pp") return "";
+  const open = Object.assign(el("button.pick", "Medir na régua"), {type: "button", onclick: () => guide.ruler(s.min?.cm, s.name)}), m = s.min;
+  return el("div.row", el("span", "Tamanho mínimo"), ...(m ? [el("b", `${m.cm} cm`), `, do focinho à ponta da cauda. ${m.note ? `${m.note} ` : ""}`, link(m.src[0], m.src[1])] : [`Não encontramos na lei. ${s.nomin ? `${s.nomin} ` : ""}Na dúvida, solte os pequenos.`]),
+    s.where.includes("pp") && el("p.note", "No pesque e pague, vale a regra da casa."), el("div.picks", open));
+}
+
 function fishCard(s, tags, where) {
   const row = (label, value, more) => value && el("div.row", el("span", label), value, more), month = i => new Date(2026, i - 1, 15).toLocaleDateString("pt-BR", {month: "long"});
   const you = log.fish(s.id), thumb = Object.assign(el("img"), {src: `fish/${s.id}.jpg`, alt: "", loading: "lazy"});
@@ -366,7 +376,7 @@ function fishCard(s, tags, where) {
     you.n > 0 && el("p.yours", `Você já pegou ${you.n}${you.biggest ? `, o maior com ${you.biggest} cm` : ""}${you.bait ? `, mais com ${you.bait}` : ""}.`),
     row("Come", s.eats), row("Melhor isca", s.prefer && {natural: "Natural", artificial: "Artificial", ambas: "As duas funcionam"}[s.prefer]),
     row("Naturais", s.natural, baitPicks(s, "natural")), row("Artificiais", s.artificial, baitPicks(s, "artificial")), row("Como pescar", s.how),
-    row("Quando", s.when && `${s.months[0] === 1 && s.months[1] === 12 ? "Ano todo" : `De ${month(s.months[0])} a ${month(s.months[1])}`}, melhor: ${s.when}`),
+    !banned(s.id) && sizeRow(s), row("Quando", s.when && `${s.months[0] === 1 && s.months[1] === 12 ? "Ano todo" : `De ${month(s.months[0])} a ${month(s.months[1])}`}, melhor: ${s.when}`),
     row("Onde", where), el("p.note", el("i", s.sci), s.native ? "" : ". Não é nativo do RS: não solte em rios", ". ",
       ...(s.src ? ["Fonte: ", link(...s.src)] : ["Orientação geral, sem estudo local."])));
   card.dataset.id = s.id;
@@ -406,10 +416,16 @@ function showBaits() {
   show("baits", ...out, el("p.note", "No defeso, só vale o que a regra do lugar permite. Veja a aba Regras."));
 }
 
-/** Peixes or Iscas, inside the same tab. */
+/** "Que peixe é este?" among the fish of the chosen kind of water. */
+function showWhich() {
+  const where = {pond: "pp", rio: "rio", mar: "mar"}[state.filter];
+  askFish($("which"), {el, list: species.filter(s => !where || s.where.includes(where)), open: id => openCard("fish", id), tags: s => banned(s.id) ? [el("span.bad", "Soltar")] : []});
+}
+
+/** Peixes, Iscas or Que peixe é?, inside the same tab. */
 function view(name) {
   for (const b of $("views").children) b.setAttribute("aria-pressed", b.dataset.view === name);
-  $("fish").hidden = name !== "fish"; $("baits").hidden = name !== "baits";
+  for (const id of ["fish", "baits", "which"]) $(id).hidden = id !== name;
 }
 
 /** From a name on another card to the card of that fish or bait. */
@@ -475,7 +491,7 @@ function filter(f) {
   state.filter = f;
   for (const b of $("filters").children) b.setAttribute("aria-pressed", b.dataset.filter === f);
   if (state.pos) { showPlaces(); showFish(); }
-  showBaits();
+  showBaits(); showWhich();
 }
 
 function load() {
@@ -521,7 +537,8 @@ async function start() {
   $("town").append(...Object.keys(towns).sort((a, b) => a.localeCompare(b, "pt")).map(t => new Option(t, t)));
   $("radius").value = state.radius;
   map = openMap("map", (lat, lng) => { $("town").value = ""; go({lat, lng}); }, openPlace, geo, [...spots].sort((a, b) => BIG.includes(b.town) - BIG.includes(a.town)));
-  log = openLog({root: $("log"), el, saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
+  guide = openGuide({el, link, saved});
+  log = openLog({root: $("log"), el, measure: s => guide.ruler(s?.min?.cm, s?.name), which: () => { tab("fish"); view("which"); }, saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
     places: () => [...ponds.map(x => ({...x, type: "pond"})), ...waters.map(x => ({...x, type: typeOf(x), fish: fishOf(x)})),
       ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra],
     ...(HOSTED ? {cloud: window.claude && connect, forecast: p => { const s = nearest(spots.filter(x => weather.spots[x.town]), p)[0]; return s?.km <= 90 ? weather.spots[s.town] : null; },
@@ -543,7 +560,8 @@ async function start() {
   release.checked = state.release;
   release.onchange = () => { state.release = release.checked; saved.set("release", state.release); showPlaces(); showFish(); };
   for (const b of $("views").children) b.onclick = () => view(b.dataset.view);
-  showBaits();
+  showBaits(); showWhich();
+  $("begin").onclick = $("first").onclick = guide.first; $("ruler").onclick = () => guide.ruler();
   $("season").onclick = () => tab("rules");
   $("now").onclick = () => tab("weather");
   const last = saved.get("pos");

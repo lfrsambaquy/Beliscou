@@ -19,9 +19,6 @@ Up: [Beliscou](beliscou.md)
 
 Found by comparing it with Fishbrain, Fishing Points, FishVerify, Recfishwest, ANGLERS, Fishbuddy and FishRecord in December 2026. In order:
 
-- [ ] **Minimum sizes and a ruler for each fish**, from the text of the law only
-- [ ] **For beginners**: licence, first tackle, three knots, how to release a fish alive
-- [ ] **"Que peixe é este?"** by body, tail and colour. Works offline and needs no AI
 - [ ] **Own photos on catches**, kept on the phone
 - [ ] **Correct a place from its card**
 - [ ] **Optional login**, only to keep the log on more than one phone. `learn.js` can already merge two logs. It needs an account at a backend, a privacy notice and a way to delete everything
@@ -35,7 +32,9 @@ Not wanted: a compulsory account, a feed, public fishing spots, a paid tier, a f
 - [ ] **Add ponds that were found without enough to go on:** Recanto da Tornasol (Victor Graeff, known for traíra), Pesque & Pague São José (Estrela, RS-129 km 40), Pesque Pague Barreiro (Três de Maio), Hawai Pesca Club (Eldorado do Sul), Lago da Arpia (Tainhas, black bass)
 - [ ] **"Where should I go?"** Two or three suggestions for a day, with reasons: distance, rain, wind, opening days, release
 - [ ] **Real access points on rivers and dams**: ramps, bridges and public banks. No register has them; the log could collect them
-- [ ] Read INC MMA/SEAP 3/2004 (lagoa dos Patos) and 2/2004 (Mirim and Mangueira) in full, then correct those two rules
+- [ ] Read INC MMA/SEAP 2/2004 (Mirim and Mangueira) in full, then correct that rule
+- [ ] Read the originals of Portaria N-038-A/1983 and IBAMA 25-N/1993. The river sizes come from a university table and from the police, and they differ for jundiá (30 or 36 cm)
+- [ ] Ask IBAMA what anglers may do in the estuary of the lagoa dos Patos: INC 3/2004 speaks only of professionals
 - [ ] Models for the baits that have none: fruit, algae, squid, clam, fish eggs, pasta, beach worm
 
 ## Dates
@@ -45,6 +44,8 @@ Not wanted: a compulsory account, a feed, public fishing spots, a paid tier, a f
 
 ## Known limits
 
+- The ruler is as good as its one setting with a bank card, and moving the phone along adds a few millimetres. It says to check with a tape before keeping a fish at the limit.
+- "Que peixe é?" knows only the 37 fish of the app. The traits were written by hand from general descriptions; an angler of the region should go through them.
 - Automatic tests run on simulated phones and a simulated claude.ai page, not on real ones.
 - 14 ponds are still placed at their town or district. Their cards say so.
 - Most hours come from Google, through a guide, and Google can be wrong. Two ponds are shown there as open 24 hours.

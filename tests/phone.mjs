@@ -35,7 +35,7 @@ async function trip(browser, {device, places, dark}) {
   const tabsTop = () => page.evaluate(() => document.querySelector("nav").getBoundingClientRect().top);
   /** Nothing sticks out sideways. Text inside a closed card does not count. */
   const fits = async where => {
-    const out = await page.evaluate(() => [...document.querySelectorAll("#brand *, header *, main *, nav *")]
+    const out = await page.evaluate(() => [...document.querySelectorAll("#brand *, header *, main *, nav *, dialog *")]
       .filter(e => e.getClientRects().length && !e.closest(".leaflet-container, .sr, datalist, option, details:not([open]) > :not(summary)"))
       .filter(e => e.getBoundingClientRect().right > screen.width + .5).map(e => e.outerHTML.slice(0, 80)));
     assert.deepEqual(out, [], `${where} sticks out`);
@@ -52,6 +52,14 @@ async function trip(browser, {device, places, dark}) {
   await page.goto(HOME);
   await $("#town option").nth(10).waitFor({state: "attached"});
   assert.ok(await $("#brand .logo").isVisible(), "the logo shows");
+
+  // The first trip, before any place is chosen
+  await $("#begin").tap();
+  for (const s of await $("dialog summary").all()) await s.tap();
+  assert.deepEqual([await $("dialog .knot").count(), await $("dialog .part").count()], [12, 8]);
+  await fits("Guide"); await shot("guide");
+  await $("dialog button:text-is('Fechar')").tap();
+  await $("dialog").waitFor({state: "detached"});
   await $("#town").selectOption("Caxias do Sul");
   await $("#list summary").first().waitFor();
   await page.waitForTimeout(500);
@@ -76,6 +84,21 @@ async function trip(browser, {device, places, dark}) {
   // Correct the last one, then a fish and a bait that are on no list
   await $("button:text-is('Corrigir')").first().tap();
   await $(".panel input[type=number]").fill("31");
+
+  // The ruler, from the catch: set once with a card, then it measures on in whole centimetres
+  await $(".panel button:text-is('Medir na régua')").tap();
+  await fits("Card"); await shot("card");
+  const [slide, face, foot] = await Promise.all(["dialog input", ".ruler svg", "dialog .saverow"].map(s => $(s).boundingBox()));
+  assert.ok(foot.y - 56 >= face.y + face.height - slide.y, "the slider and the whole card fit on the screen together");
+  await $("dialog input").fill("60");
+  await $("button:text-is('Está igual')").tap();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage["pesca:scale"]).v), 60);
+  const cm = await $(".ruler line").evaluateAll(all => all[10].getBoundingClientRect().top - all[0].getBoundingClientRect().top);
+  assert.ok(Math.abs(cm - 60) < .1, `1 cm is ${cm} px`);
+  await $("dialog .saverow .big").tap();
+  assert.ok(+await $(".ruler text").first().textContent() > 0);
+  await fits("Ruler"); await shot("ruler");
+  await $("dialog button:text-is('Fechar')").tap();
   await $(".saverow .big").tap();
   await $(".grid select").selectOption("outro");
   await $(".chip:text-is('Outra')").tap();
@@ -136,6 +159,16 @@ async function trip(browser, {device, places, dark}) {
   await $("#baits [open] .pick").first().tap();
   await $("#fish details[open]").first().waitFor();
   assert.ok(await $("#baits").isHidden() && await $("#baits canvas").count() <= 1);
+
+  // The legal size on a fish card, and which fish is this?
+  await $("#fish details:has(summary b:text-is('Traíra'))").evaluate(d => { d.open = true; });
+  assert.match(await $("#fish details:has(summary b:text-is('Traíra'))").innerText(), /30 cm/);
+  await $("[data-view=which]").tap();
+  await $("[data-look=couro]").tap(); await $("[data-look=pintas]").tap();
+  assert.equal(await $("[data-look=couro]").getAttribute("aria-pressed"), "true");
+  await fits("Which fish"); await shot("which");
+  await $(".guess:has-text('Pintado-amarelo')").tap();
+  await $("#fish details[open] summary b:text-is('Pintado-amarelo')").waitFor();
 
   assert.deepEqual(errors, []);
   await context.close();

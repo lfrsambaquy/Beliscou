@@ -3,7 +3,7 @@
 import {inSeason} from "./lib.js";
 import {caught, EACH, FIRST, hours, merge, mine, patterns, sync} from "./learn.js";
 
-export function openLog({root, el, saved, species, getJSON, about, num, places, here, changed, forecast, saveFile, cloud}) {
+export function openLog({root, el, measure, which, saved, species, getJSON, about, num, places, here, changed, forecast, saveFile, cloud}) {
   let trips = saved.get("trips") || [], gone = saved.get("gone") || {}, open = null, form = null, message = "", account = null, kept = cloud ? "late" : "local", stale = false, details = false, timer;
   const done = () => trips.filter(t => t.end && !t.draft), live = () => trips.find(t => !t.end);
   const day = ms => new Date(ms).toLocaleDateString("pt-BR", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
@@ -103,7 +103,7 @@ export function openLog({root, el, saved, species, getJSON, about, num, places, 
     const other = document.createElement("select");
     other.append(new Option("Outro peixe…", ""), ...[...species].sort((a, b) => a.name.localeCompare(b.name, "pt")).map(s => new Option(s.name, s.id)), new Option("Não está na lista", "outro"));
     other.ariaLabel = "Outro peixe"; other.onchange = () => other.value && pick(other.value);
-    return el("div.grid", ...list.slice(0, 6).map(s => { const b = button("", () => pick(s.id), ".tap"); b.append(photo(s.id), el("span", s.name)); return b; }), other);
+    return el("div.grid", ...list.slice(0, 6).map(s => { const b = button("", () => pick(s.id), ".tap"); b.append(photo(s.id), el("span", s.name)); return b; }), other, button("Não sei que peixe é", which, ".alt"));
   }
 
   /** One catch: new, or an old one being corrected (form.was). Everything typed lives in `form`, so a redraw loses nothing. */
@@ -122,12 +122,13 @@ export function openLog({root, el, saved, species, getJSON, about, num, places, 
     };
     const paint = () => {
       const chip = (text, on, act) => { const b = button(text, act, ".chip"); b.setAttribute("aria-pressed", on); return b; }, set = x => () => { Object.assign(f, x); paint(); };
-      const go = button(f.kind ? "Guardar" : "Escolha a isca", save, ".big"); go.disabled = !f.kind;
+      const tip = species.find(s => s.id === f.fish), go = button(f.kind ? "Guardar" : "Escolha a isca", save, ".big"); go.disabled = !f.kind;
       const count = el("b", String(f.n)), step = (label, text, d) => Object.assign(button(text, () => { f.n = Math.min(99, Math.max(1, f.n + d)); count.textContent = f.n; }, ".step"), {ariaLabel: label});
-      const more = el("details.more", el("summary", "Tamanho e destino"), field("Maior, em cm", input({type: "number", min: 1, max: 250, inputMode: "numeric", value: f.cm, oninput: e => { f.cm = e.target.value; }})),
-        check("Soltei o peixe", !f.kept, e => { f.kept = !e.target.checked; }));
+      const pond = places().find(p => placeOf(p).key === t.place?.key)?.type === "pond", small = el("p.bad"), warn = () => { small.hidden = !(tip?.min && !pond && f.kept && +f.cm > 0 && +f.cm < tip.min.cm); small.textContent = small.hidden ? "" : `Menor que o mínimo de ${tip.min.cm} cm: solte.`; };
+      const more = el("details.more", el("summary", "Tamanho e destino"), field("Maior, em cm", input({type: "number", min: 1, max: 250, inputMode: "numeric", value: f.cm, oninput: e => { f.cm = e.target.value; warn(); }})), button("Medir na régua", () => measure(tip), ".alt"),
+        check("Soltei o peixe", !f.kept, e => { f.kept = !e.target.checked; warn(); }), small);
+      warn();
       more.open = !!f.more; more.ontoggle = () => { f.more = more.open; };
-      const tip = species.find(s => s.id === f.fish);
       box.replaceChildren(el("div.catch", photo(f.fish), el("div", el("b", fishName(f.fish)), el("small", f.was ? "Corrigir" : "Com qual isca?")), button("Voltar", () => { form = null; draw(); }, ".alt")),
         el("div.chips", ...chips.map(c => chip(c.bait, !f.other && !!f.kind && same(c, f), set({...c, other: false}))), chip("Outra", !!f.other, set({other: true, bait: "", kind: f.kind || "natural"}))),
         f.other ? el("div", field("Qual isca", input({type: "text", value: f.bait, maxLength: 60, placeholder: "Pode deixar em branco", oninput: e => { f.bait = e.target.value; }})),

@@ -20,6 +20,9 @@ flowchart LR
   app --> map[map.js]
   app --> fish3d[fish3d.js]
   app --> bait3d[bait3d.js]
+  app --> guide[guide.js]
+  guide --> knots[knots.js]
+  app --> identify[identify.js]
   bait3d --> fish3d
   fish3d --> stage3d[stage3d.js]
   bait3d --> stage3d
@@ -42,6 +45,9 @@ flowchart LR
 | `app/map.js` | Leaflet map: OpenStreetMap tiles, or the built-in map when `geo` is given |
 | `app/stage3d.js` | The one WebGL canvas every 3D card shares: camera, touch, loop |
 | `app/fish3d.js` | The swimming toy fish: shapes, colours and shaders |
+| `app/guide.js` | Pages over the app: the first fishing trip and the ruler |
+| `app/knots.js` | The three knots, drawn as SVG from points; `z` says which line is on top |
+| `app/identify.js` | "Que peixe é?": the questions, `rank()` and its page |
 | `app/bait3d.js` | The 24 bait models; the live fish borrows the lambari of `fish3d.js` |
 | `app/sw.js` | Offline copy, GitHub Pages only |
 | `build.py` | Builds `site/` |

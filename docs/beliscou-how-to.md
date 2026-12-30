@@ -66,6 +66,8 @@ When sources disagree, use the pond's own page, then the newest, and say so in `
 3. Add its shape and colours to `LOOK` in `app/fish3d.js`.
 4. `node test.mjs` fails until all three are there.
 
+Every fish needs `looks` and `tell` for "Que peixe é?", and a `min` if the law has one: [species.json](beliscou-data.md#speciesjson).
+
 ## Add a bait
 
 1. Add it to `app/baits.json`. `match` must find the fish it is for: [baits.json](beliscou-data.md#baitsjson).

@@ -26,6 +26,7 @@
     <h2>Onde você vai pescar?</h2>
     <p>Pesque e pague, rios e mar perto de você no Rio Grande do Sul, com os peixes de cada lugar e as iscas certas.</p>
     <button id="start">Usar minha localização</button>
+    <button id="begin" class="alt">Primeira vez? Comece aqui</button>
     <p class="note" id="privacy">Ou escolha uma cidade, ou toque no mapa. A posição exata fica neste aparelho; os serviços de tempo e peixes recebem um ponto arredondado.</p>
   </section>
   <div id="sheet" hidden>
@@ -42,9 +43,10 @@
       <p id="found" class="note" role="status"></p>
     </div>
     <div data-page="fish" hidden>
-      <div id="views" role="group" aria-label="Peixes ou iscas"><button data-view="fish" aria-pressed="true">Peixes</button><button data-view="baits" aria-pressed="false">Iscas</button></div>
+      <div id="views" role="group" aria-label="Peixes ou iscas"><button data-view="fish" aria-pressed="true">Peixes</button><button data-view="baits" aria-pressed="false">Iscas</button><button data-view="which" aria-pressed="false">Que peixe é?</button></div>
       <div id="fish"></div>
       <div id="baits" hidden></div>
+      <div id="which" hidden></div>
     </div>
     <div data-page="log" id="log" hidden></div>
     <div data-page="weather" hidden>
@@ -52,7 +54,7 @@
       <section class="card"><h2>Água</h2><div id="water"></div></section>
       <section class="card"><h2>Lua e luz</h2><div id="sky"></div></section>
     </div>
-    <div data-page="rules" hidden><section class="card"><h2>Regras de hoje</h2><div id="rules"></div></section></div>
+    <div data-page="rules" hidden><div class="two tools"><button id="first" class="alt">Primeira pescaria</button><button id="ruler" class="alt">Régua</button></div><section class="card"><h2>Regras de hoje</h2><div id="rules"></div></section></div>
   </div>
 </main>
 <nav id="tabs" aria-label="Seções" hidden>

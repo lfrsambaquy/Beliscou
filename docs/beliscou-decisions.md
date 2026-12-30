@@ -32,6 +32,12 @@ Newest at the bottom of each group. To reverse one, add a line saying what chang
 
 **Baits in 3D are illustrations.** Real ones vary in colour and size, and the card says so. They are there so a beginner can recognise a lure in a shop, and see how it moves in the water.
 
+**Minimum sizes only with a source, and the larger one when two disagree.** The sea sizes are from the text of IN MMA 53/2005. The river sizes are second-hand, and each card says so. A larger limit can only make someone release a fish that could be kept.
+
+**"Que peixe é?" suggests, it does not decide.** It shows photos and the near misses too, and never hides a protected fish. A photo recogniser would need a paid service and a signal, and a wrong answer on a protected fish is a crime for the angler.
+
+**The ruler is set with a bank card.** A browser does not know the real size of its screen. The short side is used because the long one does not fit across a phone.
+
 ## Technical
 
 **No Google Maps key.** Google asks for billing details. OpenStreetMap draws the map, and buttons open Google Maps for reviews and directions, which needs no key.

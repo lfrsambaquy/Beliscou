@@ -1,5 +1,5 @@
 // Newest files when the signal is good; the saved copy after 4 seconds or offline. Only this app's own files.
-const CACHE = "pesca-rs", FILES = ["./", "app.js", "lib.js", "learn.js", "log.js", "cloud.js", "stage3d.js", "fish3d.js", "bait3d.js", "map.js", "style.css", "ponds.json", "spots.json", "waters.json", "dams.json", "species.json", "baits.json", "rules.json", "weather.json",
+const CACHE = "pesca-rs", FILES = ["./", "app.js", "lib.js", "learn.js", "log.js", "cloud.js", "stage3d.js", "fish3d.js", "bait3d.js", "map.js", "guide.js", "knots.js", "identify.js", "style.css", "ponds.json", "spots.json", "waters.json", "dams.json", "species.json", "baits.json", "rules.json", "weather.json",
   "manifest.json", "icon.png", "vendor/leaflet.js", "vendor/leaflet.css", "vendor/suncalc.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("message", e => e.waitUntil(photos()));   // sent by the page once it has loaded

@@ -164,6 +164,23 @@ for (const s of spots) assert.ok(!inside(geo.near, s), `${s.town} is outside the
 assert.ok(inside(geo.state, at("Santa Maria")) && !inside(geo.near, at("Porto Alegre")) && !inside(geo.state, {lat: -31.2, lng: -51.2}), "the lagoon is water");
 assert.ok(inside(geo.near, {lat: -27.6, lng: -50.3}) && inside(geo.near, {lat: -32.5, lng: -56}));
 
+// Which fish is this: every fish has traits the questions offer, and its own answers find it
+const {QUESTIONS, rank} = await import("./app/identify.js"), {KNOTS, draw} = await import("./app/knots.js"), {rules: laws} = JSON.parse(readFileSync(new URL("./app/rules.json", import.meta.url)));
+for (const s of species) {
+  assert.ok(s.tell, `${s.id} has no telling sign`);
+  for (const [key,,, options] of QUESTIONS) { assert.ok(s.looks[key]?.length, `${s.id}: ${key}`); for (const v of s.looks[key]) assert.ok(options.some(o => o[0] === v), `${s.id}: ${key} ${v}`); }
+  const best = rank(species.filter(x => x.where.some(w => s.where.includes(w))), {body: s.looks.body[0], tail: s.looks.tail[0], marks: s.looks.marks});
+  assert.equal(best.find(x => x.s === s).off, 0); assert.ok(best.findIndex(x => x.s === s) < 6, `${s.id} comes out as number ${best.findIndex(x => x.s === s) + 1}`);
+}
+for (const [key,,, options] of QUESTIONS) for (const [v] of options) assert.ok(species.some(s => s.looks[key].includes(v)), `no fish for ${key} ${v}`);
+assert.deepEqual(rank(species, {body: "fita"})[0].s.id, "espada");
+assert.deepEqual(rank(species, {}).filter(x => x.off).length, 0, "no answer excludes nobody");
+
+// Minimum sizes: each with a source, never on a fish that must be released
+for (const s of species) if (s.min) { assert.ok(s.min.cm >= 10 && s.min.cm <= 100 && /^https:/.test(s.min.src[1]), s.id); assert.ok(!laws.some(r => r.fish === s.id) && s.where.join() !== "pp", `${s.id} should have no size`); }
+for (const id of ["miraguaia", "bagre", "surubim", "dourado"]) assert.equal(laws.find(r => r.fish === id)?.level, "stop", id);
+for (const k of KNOTS) { assert.equal(k.steps.length, 4); for (const [say, strands] of k.steps) { assert.ok(say); assert.ok(!/NaN|undefined/.test(draw(strands, say)), `${k.name}: ${say}`); } }
+
 // The documentation: links reach a file and a heading, and every module is described
 const doc = path => readFileSync(new URL(path, import.meta.url), "utf8"), docs = ["README.md", "CHANGELOG.md", ...readdirSync(new URL("./docs/", import.meta.url)).map(f => `docs/${f}`)];
 const anchors = text => [...text.matchAll(/^#+ (.+)$/gm)].map(m => m[1].toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-"));

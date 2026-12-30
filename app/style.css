@@ -149,3 +149,53 @@ button.alt { background: transparent; color: var(--main); border-color: var(--li
 #log .catch button { padding: 0 10px; font-size: .92rem; }
 nav .live::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--logo-orange); vertical-align: 2px; }
 @media (max-width: 370px) { #filters { gap: 4px; } #filters button { padding: 0 5px; font-size: .8rem; } nav button { font-size: .88rem; } .chip { padding: 0 13px; } }
+/* Pages over the app: first trip and ruler. */
+dialog.sheet { width: 100%; max-width: 680px; height: 100%; max-height: 100%; margin: 0 auto; padding: 0; border: 0; background: var(--bg); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; z-index: 2000; }
+dialog.sheet:not(:modal) { position: fixed; inset: 0; }
+.top { position: sticky; top: 0; z-index: 6; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--bg); }
+.top h2 { margin: 0; }
+.page { padding: 4px 12px 16px; }
+.part { padding: 0 16px; }
+.part > summary { min-height: 56px; display: flex; align-items: center; }
+.part ul { margin: 0 0 10px; padding-left: 20px; }
+.part li { margin: 6px 0; }
+.part .btn, .part > button { margin-bottom: 12px; }
+.tie { border-top: 1px solid var(--line); padding-top: 12px; }
+.tie h3 { margin: 0 0 4px; }
+.tie ol { list-style: none; counter-reset: step; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; }
+.tie li { counter-increment: step; display: flex; flex-direction: column; margin: 0; font-size: .92rem; line-height: 1.3; }
+.tie li span::before { content: counter(step) ". "; font-weight: 700; }
+.knot { width: 100%; height: 108px; margin-bottom: 4px; }
+.knot path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: .19; }
+.knot .case { stroke: var(--card); stroke-width: .36; stroke-linecap: butt; }
+.knot .main { stroke: var(--main); }
+.knot .end { stroke: var(--logo-orange); }
+.knot .steel { stroke: #8b979c; stroke-width: .22; }
+.rig { width: 100%; border-radius: 10px; background: #d9eef0; font: 14px system-ui, sans-serif; }
+.rig text { fill: #0a2f2b; } .rig .on { fill: #fff; } .rig .wet { fill: #2f7f93; }
+.rig .rod, .rig .line, .rig .hook { fill: none; stroke: #0a2f2b; } .rig .rod { stroke-width: 4; stroke-linecap: round; } .rig .hook { stroke: #fff; stroke-width: 2.5; stroke-linecap: round; }
+.rig .red { fill: #e8502f; } .rig .white { fill: #fff; } .rig .lead { fill: #333; }
+.ruler { background: var(--card); border-radius: 10px; overflow: hidden; }
+.ruler svg { display: block; width: 100%; }
+.ruler line { stroke: var(--ink); stroke-width: 1.5; }
+.ruler text { fill: var(--ink); font: 600 20px system-ui, sans-serif; }
+.ruler .min { stroke: var(--logo-orange); stroke-width: 4; }
+.ruler text.min { stroke: none; fill: var(--stop); font-size: 17px; }
+.ruler .bank { fill: var(--bg); stroke: var(--main); stroke-width: 2; }
+.page > input[type=range] { width: 100%; height: 44px; margin: 0 0 6px; padding: 0; border: 0; background: none; accent-color: var(--main); }
+.sheet > .saverow { bottom: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); }
+#begin { margin: 8px 0 0; }
+.tools { margin-bottom: 12px; }
+.grid > .alt { grid-column: 1 / -1; }
+/* Que peixe é? */
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.look { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; background: var(--bg); color: var(--ink); border-color: var(--line); font-size: .88rem; font-weight: 400; line-height: 1.2; }
+.look span { flex: 1; display: grid; place-items: center; }
+.look svg { width: 64px; height: 36px; margin-bottom: 4px; }
+.look path { fill: var(--line); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.look .mark { fill: none; stroke-width: 3.2; }
+.look[aria-pressed=true] { background: var(--ok-bg); border: 2px solid var(--main); font-weight: 600; }
+.guess { display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 0; text-align: left; background: none; color: var(--ink); border: 0; border-top: 1px solid var(--line); border-radius: 0; font-weight: 400; }
+.guess img { width: 104px; height: 72px; object-fit: cover; border-radius: 8px; flex: none; }
+.guess b, .guess small { display: block; }
+.guess .bad { font-size: .85rem; font-weight: 600; }

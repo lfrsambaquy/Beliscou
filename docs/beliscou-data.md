@@ -57,6 +57,10 @@ Pesque e pague ponds.
 | `natural`, `artificial` | Baits of each kind |
 | `src` | Source of the bait advice. Without it the app says it is general guidance |
 | `photo` | `[author, licence, iNaturalist photo id]` |
+| `looks` | `body`, `tail` and `marks` for "Que peixe é?", the most typical value first. The values are those of `QUESTIONS` in `identify.js` |
+| `tell` | One sentence with the sign that sets it apart |
+| `min` | Smallest legal size: `cm`, total length; `src`, `[label, url]`; `note`. Only from a source. Without it the card says none was found |
+| `nomin` | Why the size found in the law does not fit this fish |
 
 A fish named in the `fish` field of a rule is protected: it needs no bait advice, and a pond that stocks it must list it in `sport`.
 

@@ -5,6 +5,9 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 ## 2026-12-30
 
 ### Added
+- "Que peixe é?" in the Peixes tab: three questions on body, tail and marks, without signal.
+- Minimum sizes for 15 fish, each with its source, and a ruler on the screen, set once with a bank card. The log warns about a kept fish that is too small.
+- "Primeira pescaria": licence, tackle, rig, three knots, landing, releasing, keeping and safety. Opens before a place is chosen.
 - 25 baits in 3D, 13 natural and 12 artificial, with how to hook or work each one. Tap a bait on a fish card, or open "Iscas" in the Peixes tab.
 - Documentation in `docs/`, this file, and a check that its links work.
 - `tests/phone.mjs`, a trip on three phone sizes; `artifact/geo.py`, which draws the built-in map; `brand/`, the logo and icon sources.
@@ -26,6 +29,8 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 - The closed season rules now follow IBAMA's own texts: reels are allowed outside the Uruguai basin and forbidden inside it.
 
 ### Fixed
+- Miraguaia is on the 2026 national list of threatened species: it may not be caught. Bagre-branco and surubim now cite that list too.
+- The limit in estuaries is 10 kg plus one fish, not 15 kg.
 - Ponds were placed at their town, up to 15 km from where they are.
 - Old facts: Gabardo's phone, new hours in Passo Fundo, Recanto Tamandaré is in Garibaldi, and prices or fish that their source has since removed.
 - The Tramandaí basin has its own rule area. Osório and Capão da Canoa did not show its limits.
