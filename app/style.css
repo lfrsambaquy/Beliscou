@@ -199,3 +199,15 @@ dialog.sheet:not(:modal) { position: fixed; inset: 0; }
 .guess img { width: 104px; height: 72px; object-fit: cover; border-radius: 8px; flex: none; }
 .guess b, .guess small { display: block; }
 .guess .bad { font-size: .85rem; font-weight: 600; }
+/* Knots in 3D */
+.drum { fill: var(--line); stroke: #8b979c; stroke-width: .06; }
+.stillknot { display: grid; place-items: center; width: 100%; height: 100%; }
+.stillknot .knot { width: 100%; height: 100%; margin: 0; }
+.tieing > summary .stillknot { width: 104px; height: 64px; flex: none; }
+.tying { overflow: hidden; }
+.tying .knot { padding: 8px; }
+.player .two { align-items: stretch; }
+.player .two button { min-height: 52px; margin: 0; }
+.say { min-height: 4.4em; margin: 10px 0; }
+.player input[type=range] { width: 100%; height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; accent-color: var(--main); }
+.player .picks .btn { min-height: 44px; }

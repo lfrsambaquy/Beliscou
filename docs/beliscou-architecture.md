@@ -22,6 +22,10 @@ flowchart LR
   app --> bait3d[bait3d.js]
   app --> guide[guide.js]
   guide --> knots[knots.js]
+  guide --> knot3d[knot3d.js]
+  app --> knot3d
+  knot3d --> knots
+  knot3d --> stage3d
   app --> identify[identify.js]
   bait3d --> fish3d
   fish3d --> stage3d[stage3d.js]
@@ -46,7 +50,8 @@ flowchart LR
 | `app/stage3d.js` | The one WebGL canvas every 3D card shares: camera, touch, loop |
 | `app/fish3d.js` | The swimming toy fish: shapes, colours and shaders |
 | `app/guide.js` | Pages over the app: the first fishing trip and the ruler |
-| `app/knots.js` | The three knots, drawn as SVG from points; `z` says which line is on top |
+| `app/knots.js` | Nine knots as curves in space: `strands(knot, t)` gives the lines at any moment, `draw()` an SVG of a step |
+| `app/knot3d.js` | A knot tying itself in 3D, with its step buttons, and the "Nós" page |
 | `app/identify.js` | "Que peixe é?": the questions, `rank()` and its page |
 | `app/bait3d.js` | The 24 bait models; the live fish borrows the lambari of `fish3d.js` |
 | `app/sw.js` | Offline copy, GitHub Pages only |

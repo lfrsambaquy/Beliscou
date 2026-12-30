@@ -36,7 +36,7 @@ async function trip(browser, {device, places, dark}) {
   /** Nothing sticks out sideways. Text inside a closed card does not count. */
   const fits = async where => {
     const out = await page.evaluate(() => [...document.querySelectorAll("#brand *, header *, main *, nav *, dialog *")]
-      .filter(e => e.getClientRects().length && !e.closest(".leaflet-container, .sr, datalist, option, details:not([open]) > :not(summary)"))
+      .filter(e => e.getClientRects().length && !e.parentElement.closest("svg") && !e.closest(".leaflet-container, .sr, datalist, option, details:not([open]) > :not(summary)"))
       .filter(e => e.getBoundingClientRect().right > screen.width + .5).map(e => e.outerHTML.slice(0, 80)));
     assert.deepEqual(out, [], `${where} sticks out`);
   };
@@ -58,6 +58,10 @@ async function trip(browser, {device, places, dark}) {
   for (const s of await $("dialog summary").all()) await s.tap();
   assert.deepEqual([await $("dialog .knot").count(), await $("dialog .part").count()], [12, 8]);
   await fits("Guide"); await shot("guide");
+  await $("button:text-is('Ver amarrar em 3D')").first().tap();
+  await $("dialog canvas").waitFor();
+  await $("dialog button:text-is('Fechar')").last().tap();
+  await $("canvas").waitFor({state: "detached"});
   await $("dialog button:text-is('Fechar')").tap();
   await $("dialog").waitFor({state: "detached"});
   await $("#town").selectOption("Caxias do Sul");
@@ -159,6 +163,21 @@ async function trip(browser, {device, places, dark}) {
   await $("#baits [open] .pick").first().tap();
   await $("#fish details[open]").first().waitFor();
   assert.ok(await $("#baits").isHidden() && await $("#baits canvas").count() <= 1);
+
+  // A knot ties itself, waits for the next step, and can be dragged along
+  await $("[data-view=knots]").tap();
+  await $("#knots summary").nth(1).tap();
+  const knot = $("#knots details[open]");
+  await knot.locator("canvas").waitFor();
+  await page.waitForFunction(() => +document.querySelector("#knots [open] input").value === 1, null, {timeout: 12000});
+  await knot.locator("button:text-is('Próximo passo')").tap();
+  assert.match(await knot.locator(".say").innerText(), /^2 de 4/);
+  await page.waitForFunction(() => +document.querySelector("#knots [open] input").value > 1.1);
+  await knot.locator("input").fill("3.5");
+  assert.match(await knot.locator(".say").innerText(), /^4 de 4/);
+  await fits("Knots"); await shot("knots");
+  await knot.locator("summary").tap();
+  await $("canvas").waitFor({state: "detached"});
 
   // The legal size on a fish card, and which fish is this?
   await $("#fish details:has(summary b:text-is('Traíra'))").evaluate(d => { d.open = true; });

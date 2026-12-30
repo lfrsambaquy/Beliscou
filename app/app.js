@@ -5,6 +5,7 @@ import {canSwim, swim} from "./fish3d.js";
 import {openLog} from "./log.js";
 import {openGuide} from "./guide.js";
 import {askFish} from "./identify.js";
+import {showKnots} from "./knot3d.js";
 import {openMap} from "./map.js";
 import {stop} from "./stage3d.js";
 
@@ -422,10 +423,10 @@ function showWhich() {
   askFish($("which"), {el, list: species.filter(s => !where || s.where.includes(where)), open: id => openCard("fish", id), tags: s => banned(s.id) ? [el("span.bad", "Soltar")] : []});
 }
 
-/** Peixes, Iscas or Que peixe é?, inside the same tab. */
+/** Peixes, Iscas, Nós or Que peixe é?, inside the same tab. */
 function view(name) {
   for (const b of $("views").children) b.setAttribute("aria-pressed", b.dataset.view === name);
-  for (const id of ["fish", "baits", "which"]) $(id).hidden = id !== name;
+  for (const id of ["fish", "baits", "knots", "which"]) $(id).hidden = id !== name;
 }
 
 /** From a name on another card to the card of that fish or bait. */
@@ -524,6 +525,8 @@ function locate() {
 }
 
 async function start() {
+  guide = openGuide({el, link, saved});   // needs no data: the buttons work while the rest loads
+  $("begin").onclick = $("first").onclick = guide.first; $("ruler").onclick = () => guide.ruler();
   if (!HOSTED && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("photos")).catch(e => console.warn("offline copy", e));
   [ponds, spots, waters, dams, species, baits, rules, weather] = await Promise.all([..."ponds spots waters dams species baits rules".split(" ").map(f => getJSON(f + ".json")),
     getJSON("weather.json").catch(() => ({spots: {}, built: 0}))]);
@@ -537,7 +540,6 @@ async function start() {
   $("town").append(...Object.keys(towns).sort((a, b) => a.localeCompare(b, "pt")).map(t => new Option(t, t)));
   $("radius").value = state.radius;
   map = openMap("map", (lat, lng) => { $("town").value = ""; go({lat, lng}); }, openPlace, geo, [...spots].sort((a, b) => BIG.includes(b.town) - BIG.includes(a.town)));
-  guide = openGuide({el, link, saved});
   log = openLog({root: $("log"), el, measure: s => guide.ruler(s?.min?.cm, s?.name), which: () => { tab("fish"); view("which"); }, saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
     places: () => [...ponds.map(x => ({...x, type: "pond"})), ...waters.map(x => ({...x, type: typeOf(x), fish: fishOf(x)})),
       ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra],
@@ -560,8 +562,7 @@ async function start() {
   release.checked = state.release;
   release.onchange = () => { state.release = release.checked; saved.set("release", state.release); showPlaces(); showFish(); };
   for (const b of $("views").children) b.onclick = () => view(b.dataset.view);
-  showBaits(); showWhich();
-  $("begin").onclick = $("first").onclick = guide.first; $("ruler").onclick = () => guide.ruler();
+  showBaits(); showWhich(); showKnots($("knots"), {el, link});
   $("season").onclick = () => tab("rules");
   $("now").onclick = () => tab("weather");
   const last = saved.get("pos");

@@ -75,6 +75,13 @@ Every fish needs `looks` and `tell` for "Que peixe é?", and a `min` if the law 
 3. Run `node tools/bait-pictures.mjs`, which draws every still picture again, and look at the new one.
 4. `node test.mjs` fails until all three are there.
 
+## Add a knot
+
+1. Add it to `KNOTS` in `app/knots.js`. Give the line's loose path as `loose`, in parts; `grow` says how many parts show after each step, and `poses` holds the same parts once tight.
+2. Keep `z` honest: it decides which line passes over which. Two lines closer than 0.2 run into each other.
+3. `say` has one sentence per step. Check the steps with a source and name it in `src`.
+4. Tie it yourself with a string while the app plays it.
+
 ## Check the rules again
 
 Do this at least every 120 days, and before 1 October and 1 November, when closed seasons start.

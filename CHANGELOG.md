@@ -5,6 +5,7 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 ## 2026-12-30
 
 ### Added
+- "Nós" in the Peixes tab: nine knots that tie themselves in 3D, one step at a time, for hooks, loops, joining lines and the reel. Each opens a video search on Instagram or YouTube.
 - "Que peixe é?" in the Peixes tab: three questions on body, tail and marks, without signal.
 - Minimum sizes for 15 fish, each with its source, and a ruler on the screen, set once with a bank card. The log warns about a kept fish that is too small.
 - "Primeira pescaria": licence, tackle, rig, three knots, landing, releasing, keeping and safety. Opens before a place is chosen.
@@ -29,6 +30,7 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 - The closed season rules now follow IBAMA's own texts: reels are allowed outside the Uruguai basin and forbidden inside it.
 
 ### Fixed
+- "Primeira vez? Comece aqui" did nothing until the data had loaded.
 - Miraguaia is on the 2026 national list of threatened species: it may not be caught. Bagre-branco and surubim now cite that list too.
 - The limit in estuaries is 10 kg plus one fish, not 15 kg.
 - Ponds were placed at their town, up to 15 km from where they are.

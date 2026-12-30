@@ -38,9 +38,10 @@ function frame(time) {
   if (!canvas.offsetParent) return setTimeout(() => requestAnimationFrame(frame), 300);   // card closed or another tab: only look now and then
   const dt = Math.min(.05, (time - last) / 1000 || 0), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, {at, toy} = now;
   last = time;
+  if (now.toy.still) dash = 0;
   dash *= Math.exp(-dt * 1.6); spin *= Math.exp(-dt * 3);
   clock += dt * (calm ? (dash > .05 ? 6 : 0) : 5 + dash * 16);
-  yaw += calm ? 0 : spin * dt * 12 + dt * .22;
+  yaw += calm || toy.still ? 0 : spin * dt * 12 + dt * .22;
   const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -49,7 +50,7 @@ function frame(time) {
   let R = [[cy, 0, sy], [sx * sy, cx, -sx * cy], [-cx * sy, sx, cx * cy]];
   if (toy.flat) R = R.map(([a, b, c]) => [a, -c, b]);
   gl.uniformMatrix3fv(at("turn"), false, [0, 1, 2].flatMap(c => R.map(r => r[c])));
-  const far = 3.1 - dash * .5, f = 3.6 * (toy.zoom || 1) * Math.min(1, w / h / 1.4), bob = calm ? 0 : Math.sin(clock * .25) * .03;
+  const far = 3.1 - dash * .5, f = 3.6 * (toy.zoom || 1) * Math.min(1, w / h / 1.4), bob = calm || toy.still ? 0 : Math.sin(clock * .25) * .03;
   gl.uniformMatrix4fv(at("view"), false, [f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, -1.2, -1, 0, bob * f, far * 1.2 - 1, far]);
   gl.uniform1f(at("t"), clock);
   toy.move(gl, at, dash);
@@ -60,6 +61,7 @@ function frame(time) {
 export function stop() { const gone = now?.gone; now = null; canvas?.remove(); gone?.(); }
 
 /** Plays a toy in `box`; `gone` is called when it leaves, because another took its place or stop() was called. Returns false without WebGL.
+    `still` toys do not turn or bob by themselves; their move() may fill the buffer again.
     A toy: vert and frag shaders, mesh {v, idx}, zoom, the names of its attributes (3 numbers each), set() once and move() each frame. */
 export function play(box, toy, gone) {
   stop();
@@ -72,7 +74,7 @@ export function play(box, toy, gone) {
   toy.parts.forEach((name, i) => { const l = gl.getAttribLocation(p.prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, toy.parts.length * 12, i * 12); });
   toy.set(gl, p.at);
   now = {toy, at: p.at, gone};
-  yaw = .5; pitch = .12; spin = 0; dash = .6;
+  yaw = toy.still ? -.3 : .5; pitch = toy.still ? .2 : .12; spin = 0; dash = .6;
   box.append(canvas);
   if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(frame); }
   return true;

@@ -1,4 +1,5 @@
 // Pages that open over the app: the ruler and the first fishing trip. No position and no signal needed.
+import {knotPlayer} from "./knot3d.js";
 import {draw, KNOTS} from "./knots.js";
 
 const HANDBOOK = ["Panorama da Pesca Amadora, MPA, 2026", "https://www.gov.br/mpa/pt-br/assuntos/pesca-amadora-e-esportiva/PANORAMAPESCAAMADORAEESPORTIVA_site2_compressed.pdf"];
@@ -63,8 +64,9 @@ export function openGuide({el, link, saved}) {
         list("Vara lisa telescópica de 3 a 4 metros", "Linha de nylon de 0,25 a 0,30 mm, do comprimento da vara", "Boia pequena, chumbinhos de apertar e alguns anzóis pequenos", "Minhoca, massa ou milho", "Alicate de bico, para tirar o anzol, e tesoura", "Água, protetor solar, chapéu e um saco para o lixo"),
         el("p.note", "Orientação geral. Muitos pesqueiros alugam o equipamento e vendem a isca: ligue antes.")),
       part("3. Montar a linha", html(RIG), list("Amarre a linha na ponta da vara.", "Passe a linha pela boia, que sobe e desce para acertar a fundura.", "Aperte um chumbinho um palmo acima do anzol. A boia deve ficar em pé, só com a ponta para fora.", "Amarre o anzol com um dos nós abaixo."), el("p.note", "Orientação geral.")),
-      part("4. Três nós que resolvem", ...KNOTS.map(k => el("section.tie", el("h3", k.name), el("p", k.use), el("ol", ...k.steps.map(([say, strands]) => { const li = el("li"); li.innerHTML = draw(strands, say); li.append(el("span", say)); return li; })), source(k.src))),
-        el("p.note", "Desenhos nossos. Verde é a linha que vai para a vara; laranja, a ponta solta. Sempre molhe antes de apertar e teste com um puxão.")),
+      part("4. Três nós que resolvem", ...KNOTS.filter(k => k.first).map(k => el("section.tie", el("h3", k.name), el("p", k.use), el("ol", ...k.say.map((say, i) => { const li = el("li"); li.innerHTML = draw(k, i + 1); li.append(el("span", say)); return li; })),
+          Object.assign(el("button.alt", "Ver amarrar em 3D"), {type: "button", onclick: () => { const p = knotPlayer(k, {el, link}); sheet(k.name, p.root); p.open(); }}), source(k.src))),
+        el("p.note", "Desenhos nossos. Verde é a linha que vai para a vara; laranja, a ponta solta. Sempre molhe antes de apertar e teste com um puxão. Há mais seis na aba Peixes, em Nós.")),
       part("5. Beliscou! E agora?", list("Espere a boia afundar ou correr. Erga a vara com firmeza, sem tranco.", "Mantenha a linha esticada e traga o peixe sem pressa, mas sem cansá-lo à toa.", "Molhe as mãos antes de encostar nele."), el("p.note", "Orientação geral.")),
       part("6. Soltar para ele viver", list("Se der, tire o anzol com o peixe ainda na água.", "Mãos molhadas: o muco da pele protege contra infecções.", "Segure deitado, com dois apoios. Nunca pelas guelras, nem de pé pela boca.", "Engoliu o anzol? Corte a linha e deixe de 30 a 50 cm. Puxar mata.", "Apoie por baixo, em água calma, até ele nadar sozinho. Sem movimento de vai e vem, que machuca as guelras.", "Anzol sem farpa, ou com a farpa amassada, sai bem mais fácil."), source(HANDBOOK)),
       part("7. Se for levar", list("Até 10 kg mais um peixe em rios, lagoas e estuários; até 15 kg mais um no mar. No defeso é menos: veja a aba Regras.", "Confira o tamanho mínimo no cartão do peixe e meça.", "Leve inteiro, com cabeça. Filé ou posta no caminho é proibido, porque impede a fiscalização.", "Vender é proibido."),

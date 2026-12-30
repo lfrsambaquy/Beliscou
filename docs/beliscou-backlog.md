@@ -35,6 +35,8 @@ Not wanted: a compulsory account, a feed, public fishing spots, a paid tier, a f
 - [ ] Read INC MMA/SEAP 2/2004 (Mirim and Mangueira) in full, then correct that rule
 - [ ] Read the originals of Portaria N-038-A/1983 and IBAMA 25-N/1993. The river sizes come from a university table and from the police, and they differ for jundiá (30 or 36 cm)
 - [ ] Ask IBAMA what anglers may do in the estuary of the lagoa dos Patos: INC 3/2004 speaks only of professionals
+- [ ] More knots: FG (braid to leader), chicote with side lines (dropper loop), Rapala
+- [ ] Links to good knot videos, chosen by the owner, one per knot
 - [ ] Models for the baits that have none: fruit, algae, squid, clam, fish eggs, pasta, beach worm
 
 ## Dates

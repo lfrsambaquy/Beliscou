@@ -36,6 +36,8 @@ Newest at the bottom of each group. To reverse one, add a line saying what chang
 
 **"Que peixe é?" suggests, it does not decide.** It shows photos and the near misses too, and never hides a protected fish. A photo recogniser would need a paid service and a signal, and a wrong answer on a protected fish is a crime for the angler.
 
+**Knots are our own 3D, not copied videos.** The videos on Instagram belong to who made them, need a login and a signal, and disappear. Each knot has a button that opens a search there and on YouTube. A single video can be linked once somebody has watched it and it is right.
+
 **The ruler is set with a bank card.** A browser does not know the real size of its screen. The short side is used because the long one does not fit across a phone.
 
 ## Technical

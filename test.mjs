@@ -165,7 +165,7 @@ assert.ok(inside(geo.state, at("Santa Maria")) && !inside(geo.near, at("Porto Al
 assert.ok(inside(geo.near, {lat: -27.6, lng: -50.3}) && inside(geo.near, {lat: -32.5, lng: -56}));
 
 // Which fish is this: every fish has traits the questions offer, and its own answers find it
-const {QUESTIONS, rank} = await import("./app/identify.js"), {KNOTS, draw} = await import("./app/knots.js"), {rules: laws} = JSON.parse(readFileSync(new URL("./app/rules.json", import.meta.url)));
+const {QUESTIONS, rank} = await import("./app/identify.js"), {KNOTS, draw, strands} = await import("./app/knots.js"), {size: knotSize} = await import("./app/knot3d.js"), {rules: laws} = JSON.parse(readFileSync(new URL("./app/rules.json", import.meta.url)));
 for (const s of species) {
   assert.ok(s.tell, `${s.id} has no telling sign`);
   for (const [key,,, options] of QUESTIONS) { assert.ok(s.looks[key]?.length, `${s.id}: ${key}`); for (const v of s.looks[key]) assert.ok(options.some(o => o[0] === v), `${s.id}: ${key} ${v}`); }
@@ -179,7 +179,20 @@ assert.deepEqual(rank(species, {}).filter(x => x.off).length, 0, "no answer excl
 // Minimum sizes: each with a source, never on a fish that must be released
 for (const s of species) if (s.min) { assert.ok(s.min.cm >= 10 && s.min.cm <= 100 && /^https:/.test(s.min.src[1]), s.id); assert.ok(!laws.some(r => r.fish === s.id) && s.where.join() !== "pp", `${s.id} should have no size`); }
 for (const id of ["miraguaia", "bagre", "surubim", "dourado"]) assert.equal(laws.find(r => r.fish === id)?.level, "stop", id);
-for (const k of KNOTS) { assert.equal(k.steps.length, 4); for (const [say, strands] of k.steps) { assert.ok(say); assert.ok(!/NaN|undefined/.test(draw(strands, say)), `${k.name}: ${say}`); } }
+
+// Knots: the 3D needs the same number of points at every moment, all of them numbers, and no line may jump
+for (const k of KNOTS) {
+  assert.ok(/^https:/.test(k.src[1]) && k.video && k.use && knotSize(k) < 65536, k.id);
+  k.say.forEach((say, i) => assert.ok(!/NaN|undefined/.test(draw(k, i + 1)), `${k.name}: ${say}`));
+  const flat = t => strands(k, t).flatMap(s => s.at), n = flat(0).length;
+  for (let t = 0, before; t <= k.say.length + 1e-9; t += .02) {
+    const now = flat(t);
+    assert.ok(now.length === n && now.every(p => p.every(Number.isFinite)), `${k.id} at ${t}`);
+    if (before && t % 1 > .02) assert.ok(now.every((p, i) => p[0] < -7 || p[0] > 7 || Math.hypot(...p.map((x, j) => x - before[i][j])) < 1.2), `${k.id} jumps at ${t.toFixed(2)}`);
+    before = now;
+  }
+}
+assert.deepEqual(KNOTS.filter(k => k.first).map(k => k.id), ["clinch", "palomar", "uni"], "the knots of the first trip");
 
 // The documentation: links reach a file and a heading, and every module is described
 const doc = path => readFileSync(new URL(path, import.meta.url), "utf8"), docs = ["README.md", "CHANGELOG.md", ...readdirSync(new URL("./docs/", import.meta.url)).map(f => `docs/${f}`)];
