@@ -61,6 +61,8 @@ const ids = new Set(species.map(f => f.id)), banned = new Set(rules.map(r => r.f
 assert.ok(spots.every(p => areas[p.rules] && p.kinds.length) && [...banned].every(id => ids.has(id)));
 assert.ok(rules.every(r => (r.areas || []).every(a => areas[a])));
 assert.equal(new Set(ponds.map(p => p.name + p.town)).size, ponds.length);
+const gids = ponds.map(p => p.gid).filter(Boolean), {state} = JSON.parse(readFileSync(new URL("./artifact/geo.json", import.meta.url)));
+assert.equal(new Set(gids).size, gids.length, "two ponds share a Google listing");
 for (const p of ponds) {
   assert.ok(p.src.length && p.src.every(([, u]) => /^https?:\/\//.test(u)), p.name);
   assert.ok((p.fish || []).every(id => species.find(f => f.id === id)?.where.includes("pp")), p.name);
@@ -68,6 +70,10 @@ for (const p of ponds) {
   assert.ok(!p.phone || /^\(5[1345]\) (9\d{4}|3\d{3})-\d{4}$/.test(p.phone), p.name);
   assert.ok(!p.release || (["sim", "talvez"].includes(p.release[0]) && p.release[1]), p.name);
   assert.ok(!p.closed || (p.open && p.closed.every(d => d >= 0 && d < 7)), p.name);
+  assert.ok((p.sport || []).every(id => p.fish.includes(id)) && (!p.wa || p.phone), p.name);
+  assert.ok(inside(state, p), `${p.name}: the point is outside the state`);
+  assert.ok(!p.gid || /^ChIJ[\w-]{23}$/.test(p.gid), `${p.name}: not a Google place id`);
+  assert.ok(!p.seen || (/^20\d\d-\d\d-\d\d$/.test(p.seen) && Date.parse(p.seen) <= Date.now() + 864e5), `${p.name}: bad date`);
 }
 for (const f of species) {
   assert.ok(f.key && f.eats && f.where.length && (f.native || f.where.join() === "pp"), f.id);

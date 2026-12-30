@@ -18,8 +18,9 @@ Up: [Beliscou](beliscou.md)
 
 ## Next
 
-- [ ] **Complete the ponds.** Of 38: 21 have a phone, 17 their fish, 13 opening hours, 9 a price, 5 a word on releasing. Start with Pesque e Solte do Augusto, in Estrela, which is missing
-- [ ] **Show when each pond was last checked**, and let a correction be written on the card
+- [ ] **Finish the ponds.** Of 63: 48 have a phone, 43 opening hours, 29 their fish, 13 something about the price, 12 a word on releasing. What is left is on nobody's page: it takes a call or a message
+- [ ] **Add ponds that were found without enough to go on:** Recanto da Tornasol (Victor Graeff, known for traíra), Pesque & Pague São José (Estrela, RS-129 km 40), Pesque Pague Barreiro (Três de Maio), Hawai Pesca Club (Eldorado do Sul), Lago da Arpia (Tainhas, black bass)
+- [ ] **Let a correction be written on the card**, beside the date the pond was last checked
 - [ ] **"Where should I go?"** Two or three suggestions for a day, with reasons: distance, rain, wind, opening days, release
 - [ ] **Own photos on catches**
 - [ ] Name a fish from a photo, if still wanted after that
@@ -32,7 +33,8 @@ Up: [Beliscou](beliscou.md)
 ## Known limits
 
 - Tested on simulated phones and a simulated claude.ai page, not on real ones.
-- Pond positions are of the town or district.
+- 14 ponds are still placed at their town or district. Their cards say so.
+- Most hours come from Google, through a guide, and Google can be wrong. Two ponds are shown there as open 24 hours.
 - A trip started without choosing a place suggests common pond fish, even beside a river.
 - River flow and tides come from models. Dams, streams and the lagoons can differ a lot.
 - iPhones may delete a site's data after 7 days without use, unless the app is on the home screen. The log warns about it.

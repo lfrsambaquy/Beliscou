@@ -34,8 +34,9 @@ const num = (v, digits = 0) => v.toLocaleString("pt-BR", {minimumFractionDigits:
 const COMPASS = ["N", "NE", "L", "SE", "S", "SO", "O", "NO"], compass = d => COMPASS[Math.round(d / 45) % 8];
 const about = p => ({lat: +p.lat.toFixed(2), lng: +p.lng.toFixed(2)});   // about 1 km: what other services see
 const byId = id => species.find(s => s.id === id);
-const google = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
-const route = q => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(q);
+// `gid` is Google's id of the place. With it the link opens that listing instead of a search.
+const google = (q, gid) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q) + (gid ? "&query_place_id=" + gid : "");
+const route = (q, gid) => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(q) + (gid ? "&destination_place_id=" + gid : "");
 
 async function getJSON(url, seconds = 20) {
   const r = await fetch(url, {signal: AbortSignal.timeout(seconds * 1000)});
@@ -219,9 +220,9 @@ function pondCard(p) {
     row("Peixes", p.fish && p.fish.map(id => byId(id).name + (p.sport?.includes(id) ? " (só pesque e solte)" : "")).join(", ")),
     row("Telefone", p.phone), p.addr && row("Endereço", p.addr),
     el("div.actions", fishHere(p), p.phone && Object.assign(el("a.btn.alt", "Ligar"), {href: "tel:+55" + digits}), p.wa && link("WhatsApp", "https://wa.me/55" + digits, ".btn.alt"),
-      link("Avaliações", google(q), ".btn.alt"), link("Como chegar", route(q), ".btn.alt")),
+      link("Ver no Google Maps", google(q, p.gid), ".btn.alt"), link("Como chegar", route(q, p.gid), ".btn.alt")),
     el("label", "Minhas anotações", notes, ok),
-    el("p.note", p.official ? "Inclui dados do próprio local. " : "Dados de guias, podem estar velhos. ", "Confirme antes de ir. O ponto no mapa é aproximado. Fonte: ",
+    el("p.note", p.official ? "Inclui dados do próprio local. " : "Dados de guias, podem estar velhos. ", p.seen && `Telefone e horário vistos em ${p.seen.split("-").reverse().join("/")}. `, "Confirme antes de ir. ", p.approx && "O ponto no mapa é aproximado. ", "Fonte: ",
       ...p.src.flatMap(([n, u], i) => [i ? ", " : "", link(n, u)])));
 }
 

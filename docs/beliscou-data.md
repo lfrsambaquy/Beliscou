@@ -22,20 +22,23 @@ Pesque e pague ponds.
 | Field | Required | Meaning |
 |---|---|---|
 | `name`, `town` | yes | Together they must be unique |
-| `lat`, `lng` | yes | Of the town or district, so distances are approximate |
+| `lat`, `lng` | yes | The pond's point on Google Maps |
+| `approx` | no | `true` when the point is only the town or district; the card says so |
+| `gid` | no | Google's id of the place, starting with `ChIJ`. The buttons then open the exact listing, with today's hours |
 | `src` | yes | `[[name, address], ...]`: where the facts came from |
 | `addr`, `open`, `price`, `rules` | no | Text shown as it is |
 | `phone` | no | `(51) 99999-9999` or `(51) 3333-3333` |
-| `wa` | no | `true` when a source says the phone has WhatsApp |
+| `wa` | no | `true` when a source gives a WhatsApp link for the phone |
 | `closed` | no | Weekdays it closes, 0 is Sunday; `[]` when it opens every day. Needs `open` |
+| `seen` | no | `YYYY-MM-DD`, the day the phone and hours were last seen on Google or on the pond's own page. Shown on the card |
 | `fish` | no | Fish ids from `species.json`, each with `pp` in `where` |
 | `sport` | no | The fish in `fish` that must go back to the water |
 | `release` | no | `["sim" or "talvez", reason]`, only when a source says so |
 | `official` | no | `true` when a source is the pond itself |
 
 ```json
-{"name": "Pesque Pague Exemplo", "town": "Estrela", "lat": -29.50, "lng": -51.96, "phone": "(51) 99999-9999",
- "open": "Terça a domingo, das 8h às 18h", "closed": [1], "fish": ["tilapia", "traira"], "release": ["sim", "Lago só de pesque e solte."],
+{"name": "Pesque Pague Exemplo", "town": "Estrela", "lat": -29.50, "lng": -51.96, "approx": true, "phone": "(51) 99999-9999",
+ "open": "Terça a domingo, das 8h às 18h", "closed": [1], "seen": "2026-12-19", "fish": ["tilapia", "traira"], "release": ["sim", "Lago só de pesque e solte."],
  "src": [["Site do pesqueiro", "https://example.com/"]]}
 ```
 

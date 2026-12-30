@@ -53,7 +53,11 @@ The forecast covers the build day and the seven after it.
 
 1. Edit `app/ponds.json`. Fields: [Data files](beliscou-data.md#pondsjson).
 2. Add the source to `src`. For what you learned by phone or on a visit, name it so: `["Ligação em 05/01/2027", "<address of the pond's page>"]`.
-3. `node test.mjs`
+3. For `gid`, search the pond in Google's [Place ID Finder](https://developers.google.com/maps/documentation/places/web-service/place-id). Take `lat` and `lng` from the same listing, and leave `approx` out.
+4. If you checked the phone and hours, set `seen` to that day.
+5. `node test.mjs`
+
+When sources disagree, use the pond's own page, then the newest, and say so in `rules`.
 
 ## Add a fish
 
