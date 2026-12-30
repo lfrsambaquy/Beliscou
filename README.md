@@ -1,4 +1,4 @@
-# Pesca RS
+# Beliscou
 
 A phone web app in Portuguese for fishing in Rio Grande do Sul: pesque e pague ponds, open water, fish and baits, weather, moon and rules.
 Personal use. No paid service and no Google key: the map is OpenStreetMap, and buttons open Google Maps.

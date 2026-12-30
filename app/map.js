@@ -45,7 +45,11 @@ export function openMap(id, onTap, onOpen, geo, towns) {
     draw({pos, radius, places}) {
       pins.clearLayers(); me.clearLayers();
       for (const p of places)
-        L.circleMarker([p.lat, p.lng], {radius: 9, color: "#fff", weight: 2, fillColor: COLOR[p.type], fillOpacity: 1}).bindPopup(() => popup(p)).addTo(pins);
+        L.circleMarker([p.lat, p.lng], {radius: 9, color: "#fff", weight: 2, fillColor: COLOR[p.type], fillOpacity: 1}).on("click", e => {
+          L.DomEvent.stopPropagation(e);
+          if (m.getSize().y < 200) onOpen(p);   // no room for a popup on the small map
+          else L.popup({autoPanPaddingTopLeft: [50, 64], autoPanPaddingBottomRight: [10, 10]}).setLatLng([p.lat, p.lng]).setContent(popup(p)).openOn(m);
+        }).addTo(pins);
       if (!pos) return;
       L.circle([pos.lat, pos.lng], {radius: radius * 1000, color: "#0b5d57", weight: 2, fillOpacity: .04, interactive: false}).addTo(me);
       L.circleMarker([pos.lat, pos.lng], {radius: 7, color: "#fff", weight: 3, fillColor: "#c22f21", fillOpacity: 1, interactive: false}).addTo(me);

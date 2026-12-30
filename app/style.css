@@ -42,7 +42,6 @@ a { color: var(--main); }
 .banner.stop { background: var(--stop-bg); color: var(--stop); }
 .banner.check { background: var(--check-bg); color: var(--check); }
 .banner.ok { background: var(--ok-bg); color: var(--ok); }
-.plain { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 0; color: var(--ink); font-weight: 400; }
 summary { padding: 13px 0; cursor: pointer; list-style: none; position: relative; padding-right: 26px; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; position: absolute; right: 4px; top: 21px; width: 8px; height: 8px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -82,7 +81,6 @@ nav button[aria-current] { color: var(--main); border-color: var(--main); font-w
 .warn { color: var(--check); font-weight: 600; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1rem; color: var(--ink); }
 .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--main); }
-#release { margin: -4px 0 8px; }
 .yours { background: var(--ok-bg); color: var(--ok); border-radius: 8px; padding: 9px 12px; }
 .fish > summary { display: flex; gap: 12px; align-items: center; }
 .fish > summary img, .catch img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--line); flex: none; }
@@ -92,14 +90,13 @@ nav button[aria-current] { color: var(--main); border-color: var(--main); font-w
 .photo canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
 .photo + .note { margin-bottom: 10px; }
 .photo ~ button { margin-bottom: 14px; }
-input[type=text], input[type=number], input[type=datetime-local], .form select { display: block; width: 100%; min-width: 0; min-height: 46px; margin-top: 4px; font: inherit; font-size: 1rem; padding: 0 10px; border-radius: 8px;
+input[type=text], input[type=number], input[type=datetime-local] { display: block; width: 100%; min-width: 0; min-height: 46px; margin-top: 4px; font: inherit; font-size: 1rem; padding: 0 10px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); -webkit-appearance: none; appearance: none; }
 #log label:not(.check) { margin: 10px 0; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
-.form { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 12px 0; padding: 4px 0; }
 button.alt { background: transparent; color: var(--main); border-color: var(--line); }
 .big { width: 100%; min-height: 56px; margin: 8px 0; }
-.timer { font-size: 1.9rem; font-weight: 700; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.timer { font-size: 1.5rem; font-weight: 700; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
 .timer small { font-weight: 400; }
 .catch { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
 .catch div { flex: 1; min-width: 0; }
@@ -109,3 +106,38 @@ button.alt { background: transparent; color: var(--main); border-color: var(--li
 #log .place > .actions { padding-bottom: 14px; }
 .town { background: none; border: 0; box-shadow: none; padding: 0; color: #4a4636; font: 600 12px/1 system-ui, sans-serif; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 .town::before { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.logo { display: block; width: min(100%, 330px); color: var(--main); }
+#empty { background: #f4ecd6; --main: #0b5d57; --on-main: #fff; --ink: #10231f; --soft: #4d605b; color: var(--ink); }
+.mapbox { position: relative; }
+.placed #map { height: 20vh; min-height: 140px; transition: none; }
+.placed.bigmap #map { height: 62vh; }
+#grow { position: absolute; right: 10px; top: 10px; z-index: 500; min-height: 44px; background: var(--card); color: var(--main); border-color: var(--line); }
+.placed main { padding-top: 10px; }
+#filters, .strip { margin-bottom: 8px; }
+.strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.strip .banner { padding: 6px 10px; line-height: 1.25; font-size: .92rem; font-weight: 400; }
+.strip b, .strip span { display: block; }
+#now { background: var(--card); color: var(--ink); }
+#bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+#bar .note { margin: 0; }
+#bar #release { margin: 0; font-size: .92rem; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.grid select { grid-column: 1 / -1; width: 100%; background: var(--bg); }
+.tap { display: flex; flex-direction: column; padding: 0; overflow: hidden; background: var(--bg); color: var(--ink); border-color: var(--line); line-height: 1.2; }
+.tap img { width: 100%; height: 72px; object-fit: cover; }
+.tap span { flex: 1; display: grid; place-items: center; width: 100%; min-height: 44px; padding: 4px; font-size: .88rem; }
+.panel .catch { border: 0; padding-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.chip { min-height: 48px; border-radius: 24px; padding: 0 16px; background: var(--bg); color: var(--ink); border-color: var(--line); }
+.chip[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+/* Always in reach: above the tabs, however short the screen. */
+.saverow { display: flex; gap: 10px; align-items: center; position: sticky; bottom: calc(61px + env(safe-area-inset-bottom)); z-index: 5; background: var(--card); }
+.saverow .big { flex: 1; width: auto; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; }
+.stepper b { min-width: 26px; text-align: center; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.step { min-height: 54px; min-width: 48px; border: 0; background: none; color: var(--main); font-size: 1.5rem; }
+.more { border-top: 1px solid var(--line); margin-top: 8px; }
+#log .catch button { padding: 0 10px; font-size: .92rem; }
+nav .live::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--pond); vertical-align: 2px; }
+@media (max-width: 370px) { #filters { gap: 4px; } #filters button { padding: 0 5px; font-size: .8rem; } nav button { font-size: .88rem; } .chip { padding: 0 13px; } }

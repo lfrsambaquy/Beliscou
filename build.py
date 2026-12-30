@@ -43,7 +43,7 @@ def hosted(spots):
     for name, x in zip(("weather.json", "snapshot.json"), data):
         (OUT / name).write_text(json.dumps(x, separators=(",", ":")))
     shutil.copy(HERE / "artifact" / "geo.json", OUT)
-    for name in ("sw.js", "manifest.json", "vendor/leaflet-LICENSE", "vendor/suncalc-LICENSE"):
+    for name in ("sw.js", "manifest.json", "icon-maskable.png", "vendor/leaflet-LICENSE", "vendor/suncalc-LICENSE"):
         (OUT / name).unlink()
     page = (OUT / "index.html").read_text().replace('<link rel="manifest" href="manifest.json">\n', "").replace('<meta name="robots" content="noindex">\n', "")
     about = ("Fishing guide in Portuguese for Rio Grande do Sul, Brazil. Pick a town or tap the map to see pay-to-fish ponds, rivers and sea spots, which ponds let you release fish, "

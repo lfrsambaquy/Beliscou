@@ -1,9 +1,10 @@
 // The trip log. It stays on the phone, or in the viewer's own Claude account when the page runs there (cloud.js).
 // Only a rounded position goes out, to fetch the weather of the trip.
+import {inSeason} from "./lib.js";
 import {caught, EACH, FIRST, hours, merge, mine, patterns, sync} from "./learn.js";
 
 export function openLog({root, el, saved, species, getJSON, about, num, places, here, changed, forecast, saveFile, cloud}) {
-  let trips = saved.get("trips") || [], gone = saved.get("gone") || {}, open = null, form = null, message = "", account = null, kept = cloud ? "late" : "local", stale = false, timer;
+  let trips = saved.get("trips") || [], gone = saved.get("gone") || {}, open = null, form = null, message = "", account = null, kept = cloud ? "late" : "local", stale = false, details = false, timer;
   const done = () => trips.filter(t => t.end && !t.draft), live = () => trips.find(t => !t.end);
   const day = ms => new Date(ms).toLocaleDateString("pt-BR", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
   const clock = ms => new Date(ms).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
@@ -82,28 +83,65 @@ export function openLog({root, el, saved, species, getJSON, about, num, places, 
     if (!live()) { trips.unshift(newTrip(spot || null, Date.now(), null)); form = null; message = ""; store(); } else draw();
   }
 
-  function catchForm(t) {
-    const known = places().find(p => placeOf(p).key === t.place?.key), first = species.filter(s => known?.fish?.includes(s.id)), rest = species.filter(s => !first.includes(s));
-    const fish = document.createElement("select"), last = t.catches.at(-1), group = (label, list) => { const g = Object.assign(document.createElement("optgroup"), {label}); g.append(...list.map(s => new Option(s.name, s.id))); return g; };
-    if (first.length) fish.append(group("Criados aqui", first));
-    fish.append(group(first.length ? "Todos" : "Peixes", rest), new Option("Outro peixe", "outro"));
-    if (last) fish.value = last.fish;
-    const n = input({type: "number", min: 1, max: 99, value: 1, inputMode: "numeric"}), cm = input({type: "number", min: 1, max: 250, inputMode: "numeric", placeholder: "cm"});
-    const bait = input({type: "text", value: last?.bait || "", placeholder: "Minhoca, massa, spinner…", maxLength: 60}), kept = check("Soltei o peixe", !(last?.kept)), art = check("Isca artificial", last ? last.kind === "artificial" : t.artificial && !t.natural);
-    bait.setAttribute("list", "baits");
-    const hint = el("p.note"), tell = () => { const s = species.find(x => x.id === fish.value); hint.textContent = s?.natural ? `Costuma funcionar: ${s.natural}` : ""; };
-    fish.onchange = tell; tell();
-    const used = [...new Set(trips.flatMap(x => x.catches.map(c => c.bait)).filter(Boolean))], list = Object.assign(document.createElement("datalist"), {id: "baits"});
-    list.append(...used.map(b => new Option(b)));
-    return el("div.form", field("Peixe", fish), el("div.two", field("Quantos", n), field("Maior, em cm", cm)), field("Isca", bait), list, hint, art, kept,
-      el("div.actions", button("Guardar peixe", () => {
-        const artificial = art.firstChild.checked, size = Math.round(+cm.value);
-        t.catches.push({fish: fish.value, n: Math.min(99, Math.max(1, Math.round(+n.value) || 1)), bait: bait.value.trim(), kind: artificial ? "artificial" : "natural", kept: !kept.firstChild.checked,
-          ...(size > 0 && size <= 250 ? {cm: size} : {}), ...(t.end ? {} : {at: Date.now()})});
-        t[artificial ? "artificial" : "natural"] = true;
-        form = null; store();
-      }), button("Cancelar", () => { form = null; draw(); }, ".alt")));
+  const BAITS = [["Minhoca"], ["Massa"], ["Milho"], ["Lambari"], ["Spinner", 1], ["Plug", 1]].map(([bait, art]) => ({bait, kind: art ? "artificial" : "natural"}));
+  const same = (a, b) => a.kind === b.kind && a.bait.toLowerCase() === b.bait.toLowerCase();
+  const photo = id => Object.assign(document.createElement("img"), {src: `fish/${id}.jpg`, alt: "", onerror: e => e.target.remove()});
+  const baitName = c => c.bait || (c.kind === "artificial" ? "artificial" : "natural");
+
+  /** The fish to offer: caught on this trip, then stocked at the place, then your usual ones, then what lives in this kind of water now. */
+  function likely(t) {
+    const known = places().find(p => placeOf(p).key === t.place?.key), water = known?.type === "pond" ? "pp" : known?.type, all = {}, month = new Date(t.start).getMonth() + 1;
+    for (const c of trips.flatMap(x => x.catches)) all[c.fish] = (all[c.fish] || 0) + 1;
+    const last = s => t.catches.findLastIndex(c => c.fish === s.id);
+    const score = s => (last(s) >= 0 ? 1e4 + last(s) : 0) + (known?.fish?.includes(s.id) ? 1000 : 0) + Math.min(all[s.id] || 0, 99) * 5 + (water && s.where.includes(water) ? 3 : 0) + (inSeason(s.months, month) ? 1 : 0);
+    return species.map(s => [score(s), s]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   }
+
+  /** Photos to tap. Tapping one opens the panel with the bait last used on this trip already chosen. */
+  function fishGrid(t) {
+    const list = likely(t), pick = id => { const last = t.catches.at(-1); form = {trip: t.id, fish: id, n: 1, cm: "", kept: false, bait: last?.bait ?? "", kind: last?.kind || "", ...(t.end ? {} : {at: Date.now()})}; draw(); };
+    const other = document.createElement("select");
+    other.append(new Option("Outro peixe…", ""), ...[...species].sort((a, b) => a.name.localeCompare(b.name, "pt")).map(s => new Option(s.name, s.id)), new Option("Não está na lista", "outro"));
+    other.ariaLabel = "Outro peixe"; other.onchange = () => other.value && pick(other.value);
+    return el("div.grid", ...list.slice(0, 6).map(s => { const b = button("", () => pick(s.id), ".tap"); b.append(photo(s.id), el("span", s.name)); return b; }), other);
+  }
+
+  /** One catch: new, or an old one being corrected (form.was). Everything typed lives in `form`, so a redraw loses nothing. */
+  function catchPanel(t) {
+    const f = form, box = el("div.panel"), used = [];
+    for (const c of trips.flatMap(x => [...x.catches].reverse())) if (c.bait && !used.some(u => same(u, c))) used.push({bait: c.bait, kind: c.kind});
+    const chips = [...used.slice(0, 5), ...BAITS.filter(b => !used.slice(0, 5).some(u => same(u, b)))].slice(0, 6);
+    if (f.kind && f.bait && !f.other && !chips.some(c => same(c, f))) chips[chips.length - 1] = {bait: f.bait, kind: f.kind};
+    const save = () => {
+      const size = Math.round(+f.cm), bait = f.bait.trim(), c = {fish: f.fish, n: f.n, bait, kind: f.kind, kept: f.kept, ...(size > 0 && size <= 250 ? {cm: size} : {}), ...(f.at ? {at: f.at} : {})};
+      const i = f.was ? t.catches.findIndex(x => JSON.stringify(x) === f.was) : -1;
+      i < 0 ? t.catches.push(c) : t.catches.splice(i, 1, c);
+      t[f.kind] = true;
+      message = i < 0 ? `Guardado: ${f.n} ${fishName(f.fish)}. Nesta pescaria: ${many(caught(t), "peixe", "peixes")}.` : "Peixe corrigido.";
+      form = null; store();
+    };
+    const paint = () => {
+      const chip = (text, on, act) => { const b = button(text, act, ".chip"); b.setAttribute("aria-pressed", on); return b; }, set = x => () => { Object.assign(f, x); paint(); };
+      const go = button(f.kind ? "Guardar" : "Escolha a isca", save, ".big"); go.disabled = !f.kind;
+      const count = el("b", String(f.n)), step = (label, text, d) => Object.assign(button(text, () => { f.n = Math.min(99, Math.max(1, f.n + d)); count.textContent = f.n; }, ".step"), {ariaLabel: label});
+      const more = el("details.more", el("summary", "Tamanho e destino"), field("Maior, em cm", input({type: "number", min: 1, max: 250, inputMode: "numeric", value: f.cm, oninput: e => { f.cm = e.target.value; }})),
+        check("Soltei o peixe", !f.kept, e => { f.kept = !e.target.checked; }));
+      more.open = !!f.more; more.ontoggle = () => { f.more = more.open; };
+      const tip = species.find(s => s.id === f.fish);
+      box.replaceChildren(el("div.catch", photo(f.fish), el("div", el("b", fishName(f.fish)), el("small", f.was ? "Corrigir" : "Com qual isca?")), button("Voltar", () => { form = null; draw(); }, ".alt")),
+        el("div.chips", ...chips.map(c => chip(c.bait, !f.other && !!f.kind && same(c, f), set({...c, other: false}))), chip("Outra", !!f.other, set({other: true, bait: "", kind: f.kind || "natural"}))),
+        f.other ? el("div", field("Qual isca", input({type: "text", value: f.bait, maxLength: 60, placeholder: "Pode deixar em branco", oninput: e => { f.bait = e.target.value; }})),
+          check("É artificial", f.kind === "artificial", e => { f.kind = e.target.checked ? "artificial" : "natural"; })) : "",
+        !f.kind && tip?.natural ? el("p.note", `Costuma funcionar: ${tip.natural}`) : "",
+        el("div.saverow", el("div.stepper", step("Menos um", "−", -1), count, step("Mais um", "+", 1)), go), more);
+    };
+    paint();
+    return box;
+  }
+
+  const fixable = (t, c, i) => el("div.catch", photo(c.fish), el("div", el("b", `${c.n} ${fishName(c.fish)}`), el("small", [c.at && clock(c.at), c.cm && `${c.cm} cm`, baitName(c), c.kept ? "levei" : "soltei"].filter(Boolean).join(", "))),
+    Object.assign(button("Corrigir", () => { form = {trip: t.id, was: JSON.stringify(c), other: false, more: true, ...c, cm: c.cm || ""}; if (!c.bait) form.other = true; draw(); root.querySelector(".panel")?.scrollIntoView({block: "center"}); }, ".alt"), {ariaLabel: `Corrigir ${fishName(c.fish)}`}),
+    Object.assign(button("Tirar", () => { t.catches.splice(i, 1); form = null; store(); }, ".alt"), {ariaLabel: `Tirar ${fishName(c.fish)}`}));
 
   function editor(t) {
     const keep = () => { keepAll(); changed(); }, all = places(), names = Object.assign(document.createElement("datalist"), {id: "places"});
@@ -119,14 +157,15 @@ export function openLog({root, el, saved, species, getJSON, about, num, places, 
     where.setAttribute("list", "places");
     const time = key => input({type: "datetime-local", value: localTime(t[key])}, e => { const v = +new Date(e.target.value); if (v) { t[key] = v; t.wx = null; keep(); } });
     const notes = Object.assign(el("textarea"), {rows: 2, value: t.notes, placeholder: "Profundidade, cor da água, o que funcionou…", oninput: e => { t.notes = e.target.value; keepAll(); }});
-    return [field("Lugar", where), names, field("Começo", time("start")), t.end && field("Fim", time("end")),
-      ...t.catches.map((c, i) => el("div.catch", Object.assign(document.createElement("img"), {src: `fish/${c.fish}.jpg`, alt: "", onerror: e => e.target.remove()}),
-        el("div", el("b", `${c.n} ${fishName(c.fish)}`), el("small", [c.at && clock(c.at), c.cm && `${c.cm} cm`, c.bait || (c.kind === "artificial" ? "artificial" : "natural"), c.kept ? "levei" : "soltei"].filter(Boolean).join(", "))),
-        Object.assign(button("Tirar", () => { t.catches.splice(i, 1); store(); }, ".alt"), {ariaLabel: `Tirar ${fishName(c.fish)}`}))),
-      form === t.id ? catchForm(t) : button("Peguei um peixe", () => { form = t.id; draw(); }, ".big"),
+    const facts = [field("Lugar", where), names, field("Começo", time("start")), t.end && field("Fim", time("end")), field("Anotações", notes)];
+    const more = el("details.more", el("summary", "Lugar, horário e anotações"), ...facts);
+    more.open = details; more.ontoggle = () => { details = more.open; };
+    const fish = form?.trip === t.id ? catchPanel(t) : el("div", el("p", el("b", t.end ? "Que peixes você pegou?" : "Pegou? Toque no peixe.")), fishGrid(t));
+    return [...(t.draft ? facts : []), fish,
+      ...t.catches.map((c, i) => fixable(t, c, i)).reverse(),
       el("p.note", "Marque toda isca que você tentou, mesmo sem pegar nada:"),
       el("div.two", check("Isca natural", t.natural, e => { t.natural = e.target.checked; keep(); }), check("Isca artificial", t.artificial, e => { t.artificial = e.target.checked; keep(); })),
-      field("Anotações", notes)];
+      t.draft ? "" : more];
   }
 
   const remove = t => button("Apagar", e => {
@@ -163,10 +202,10 @@ export function openLog({root, el, saved, species, getJSON, about, num, places, 
         trips = r.trips;
         for (const [k, v] of Object.entries(data.notes || {})) if (k.startsWith("nota:") && typeof v === "string" && !saved.get(k)) saved.set(k, v);
         message = `${many(r.added, "pescaria recuperada", "pescarias recuperadas")}.`; store();
-      } catch { message = "Este arquivo não é uma cópia do Pesca RS."; draw(); }
+      } catch { message = "Este arquivo não é uma cópia do Beliscou."; draw(); }
     });
     return el("section.card", el("h2", "Cópia de segurança"), since >= 3 && kept !== "account" && el("p.old", `${since} pescarias ainda sem cópia.`), say, el("div.actions", button("Salvar cópia", async () => {
-      const notes = Object.fromEntries(saved.keys("nota:").map(k => [k, saved.get(k)])), name = `pesca-rs-${new Date().toISOString().slice(0, 10)}.json`;
+      const notes = Object.fromEntries(saved.keys("nota:").map(k => [k, saved.get(k)])), name = `beliscou-${new Date().toISOString().slice(0, 10)}.json`;
       const f = new File([JSON.stringify({app: "pesca-rs", trips: done(), notes})], name, {type: "application/json"});
       try {
         if (saveFile) await saveFile(name, f);
@@ -181,7 +220,7 @@ export function openLog({root, el, saved, species, getJSON, about, num, places, 
     stale = false;
     const now = live(), draft = trips.find(t => t.draft), out = [];
     if (message) { out.push(Object.assign(el("p.banner.check", message), {role: "status"})); message = ""; }
-    if (now) out.push(el("section.card", el("h2", "Pescando agora"), el("p.timer", span(Date.now() - now.start), el("small", ` desde ${clock(now.start)}`)), ...editor(now),
+    if (now) out.push(el("section.card", el("h2", now.place?.name ? `Pescando em ${now.place.name}` : "Pescando agora"), el("p.timer", span(Date.now() - now.start), el("small", ` desde ${clock(now.start)}`)), ...editor(now),
       el("div.actions", button("Terminar pescaria", () => finish(now)), remove(now))));
     else if (draft) out.push(el("section.card", el("h2", "Pescaria passada"), ...editor(draft), el("div.actions", button("Guardar pescaria", () => finish(draft)), remove(draft))));
     else out.push(el("section.card", el("h2", "Diário"), el("p", "Comece quando chegar e termine quando for embora. O tempo e a lua entram sozinhos."),
@@ -210,11 +249,11 @@ export function openLog({root, el, saved, species, getJSON, about, num, places, 
   cloud?.({changed: receive, status: s => { if (s === kept) return; kept = s; if (!live() && !form && !open && !root.contains(document.activeElement)) draw(); }}).then(a => { account = a; send(); }).catch(() => { kept = "local"; });
   if (cloud) addEventListener("online", send);
   return {draw, begin, live: () => !!live(), place: key => mine(done(), {place: key}), fish: id => mine(done(), {fish: id}), noted: () => keepAll(),
-    // What someone was typing in the catch form, for the page to put back after a reload.
-    halfway: () => form && {trip: form, values: [...root.querySelectorAll(".form select, .form input")].map(x => x.type === "checkbox" ? x.checked : x.value)},
+    // A catch not saved yet, for the page to put back after a reload.
+    halfway: () => form,
     resume(d) {
-      if (!d || !trips.some(t => t.id === d.trip)) return;
-      form = d.trip; if (live()?.id !== form) open = form; draw();
-      root.querySelectorAll(".form select, .form input").forEach((x, i) => { if (typeof d.values?.[i] === "boolean") x.checked = d.values[i]; else if (d.values?.[i] != null) x.value = d.values[i]; });
+      if (!d?.fish || !trips.some(t => t.id === d.trip)) return;
+      form = d; if (live()?.id !== d.trip) open = d.trip;
+      draw();
     }};
 }

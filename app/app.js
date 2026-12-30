@@ -27,7 +27,7 @@ function el(tag, ...kids) {
   return n;
 }
 const link = (text, href, cls = "") => Object.assign(el("a" + cls, text), {href, target: "_blank", rel: "noopener"});
-const show = (id, ...kids) => $(id).replaceChildren(...kids);
+const show = (id, ...kids) => $(id).replaceChildren(...kids.filter(k => k || k === 0));
 const fmt = opts => { const f = new Intl.DateTimeFormat("pt-BR", {timeZone: "America/Sao_Paulo", ...opts}); return d => d ? f.format(d) : "não há"; };
 const hhmm = fmt({hour: "2-digit", minute: "2-digit"}), dayName = fmt({weekday: "short", day: "numeric", month: "short"});
 const num = (v, digits = 0) => v.toLocaleString("pt-BR", {minimumFractionDigits: digits, maximumFractionDigits: digits});
@@ -88,8 +88,7 @@ function showWeather({w, where, source, built, sample: madeUp}) {
     rows.push(el("tr", el("th", hhmm(w.t[k] * 1000)), el("td", Math.round(w.temp[k]) + "°"), el("td", `${w.pop[k] ?? 0}%`),
       el("td", `${Math.round(w.wind[k])} ${compass(w.dir[k])}`), el("td", Math.round(w.hpa[k]))));
   const sample = madeUp ? "TEMPO DE EXEMPLO, não é real. " : "";
-  show("now", `${sample}${Math.round(w.temp[i])}°C, vento ${Math.round(w.wind[i])} km/h ${compass(w.dir[i])}, `
-    + (rain < .1 ? "sem chuva nas próximas 6 h" : `${num(rain, 1)} mm de chuva nas próximas 6 h`));
+  show("now", el("b", `${sample}${Math.round(w.temp[i])}°C, vento ${Math.round(w.wind[i])} ${compass(w.dir[i])}`), el("span", rain < .1 ? "Sem chuva em 6 h" : `Chuva em 6 h: ${num(rain, 1)} mm`));
   show("weather",
     el("div.tiles", tile("Ar", Math.round(w.temp[i]) + "°C", `Nuvens ${w.cloud[i]}%`),
       tile("Vento", `${Math.round(w.wind[i])} km/h`, `${compass(w.dir[i])}, rajadas ${Math.round(w.gust[i])}`),
@@ -179,15 +178,15 @@ async function stateAt(p) {
 function showRules(p, uf) {
   const chip = $("season");
   if (uf !== "Rio Grande do Sul") {
-    chip.className = "banner check"; chip.textContent = `Fora do RS (${uf}): regras não cobertas`;
+    chip.className = "banner check"; show("season", el("b", `Fora do RS (${uf})`), el("span", "Regras não cobertas"));
     return show("rules", el("div.banner.stop", `Este ponto fica em ${uf}. As regras daqui valem só para o Rio Grande do Sul: confira as locais antes de pescar.`));
   }
   const areas = areasAt(spots, p), list = state.force, closed = list.find(r => r.from), special = list.some(r => r.areas && !r.from);
   const age = daysSince(rules.checked, Date.now()), [m, d] = closed ? closed.to.split("-") : [];
   chip.className = "banner " + (closed ? "stop" : special ? "check" : "ok");
-  chip.textContent = closed ? `Rios em defeso até ${d}/${m}. Pesque e pague em geral funciona.`
-    : special ? "Lagoas com regras próprias, e rios perto podem estar em defeso. Confirme antes." : "Sem defeso de rios registrado aqui hoje.";
-  show("rules", el("p", areas.length > 1 ? `Você está perto da divisa entre áreas (${areas.map(a => rules.areas[a]).join("; ")}). Vale a regra do rio em que você pescar.` : rules.areas[areas[0]]),
+  const [head, line] = closed ? [`Rios em defeso até ${d}/${m}`, "Ver o que pode"] : special ? ["Lagoas com regras próprias", "Confirme antes"] : ["Sem defeso de rios", "Registrado aqui hoje"];
+  show("season", el("b", head), el("span", line));
+  show("rules", closed && el("p", el("b", `Rios em defeso até ${d}/${m}. Pesque e pague em geral funciona.`)), special && !closed && el("p", el("b", "Lagoas com regras próprias, e rios perto podem estar em defeso. Confirme antes.")), el("p", areas.length > 1 ? `Você está perto da divisa entre áreas (${areas.map(a => rules.areas[a]).join("; ")}). Vale a regra do rio em que você pescar.` : rules.areas[areas[0]]),
     ...list.map(ruleCard),
     el(age > RECHECK_DAYS ? "p.note.old" : "p.note", `Conferido ${age <= 0 ? "hoje" : `há ${age} dias`}${age > RECHECK_DAYS ? ": antigo demais para confiar. " : ". "}`
       + "Vem mais de notícias e guias do que do texto da lei. Confirme com a Patram, da Brigada Militar."));
@@ -249,8 +248,8 @@ function showPlaces() {
   show("list", ...state.places.map(x => { const c = x.exact ? extraCard(x) : x.type === "pond" ? pondCard(x) : waterCard(x); c.id = "p:" + key(x); return c; }));
   $("release").hidden = $("filters").hidden || !want("pond");
   const inside = state.places.filter(x => x.km <= r).length;
-  $("count").textContent = inside ? `${inside} ${inside > 1 ? "lugares" : "lugar"} em até ${r} km` + (state.places.length > inside ? ", e os mais próximos fora do raio" : "")
-    : `Nada em até ${r} km. Estes são os mais próximos.`;
+  $("count").textContent = inside ? `${inside} ${inside > 1 ? "lugares" : "lugar"} em até ${r} km` + (state.places.length > inside ? ", mais os próximos" : "")
+    : `Nada em até ${r} km. Os mais próximos:`;
   const town = nearest(spots, p)[0].town;
   show("search", el("span", "Procurar no Google Maps:"), ...[["Pesque e pague", "pesque e pague"], ["Loja de pesca", "loja de pesca"], ["Rampa de barco", "rampa para barco"]]
     .map(([t, q]) => link(t, google(`${q} perto de ${town}, RS`), ".btn.alt")));
@@ -258,6 +257,7 @@ function showPlaces() {
 }
 
 function openPlace(p) {
+  if (!state.pos) go({lat: p.lat, lng: p.lng, town: p.town});   // tapped on the first screen, before choosing a town
   const c = $("p:" + key(p));
   if (!c) return;
   c.open = true;
@@ -378,11 +378,14 @@ function tab(name) {
   for (const s of document.querySelectorAll("[data-page]")) s.hidden = s.dataset.page !== name;
   $("filters").hidden = !["where", "fish"].includes(name);
   $("release").hidden = $("filters").hidden || !["all", "pond"].includes(state.filter);
-  $("where").hidden = name === "log";
+  $("count").hidden = name !== "where"; $("bar").hidden = $("filters").hidden;
   if (name === "log") log.draw();
   window.scrollTo(0, 0);
   if (name === "where") map.resize();
 }
+
+/** A dot on the log tab while a trip is on. */
+const fishing = () => document.querySelector("[data-tab=log]").classList.toggle("live", !!log?.live());
 
 function filter(f) {
   state.filter = f;
@@ -396,6 +399,8 @@ function load() {
   $("empty").hidden = true; $("sheet").hidden = false; $("tabs").hidden = false; $("found").textContent = "";
   const s = nearest(spots, p)[0];
   $("where").textContent = p.town || (s.km < 3 ? `Perto de ${s.town}` : s.km < 90 ? `A ${num(s.km)} km de ${s.town}` : `${num(p.lat, 2)}; ${num(p.lng, 2)}`);
+  $("town").options[0].textContent = p.town ? "Cidade" : $("where").textContent;
+  $("grow").hidden = false; document.body.classList.add("placed");
   Object.assign(state, {extra: [], found: "loading", force: activeRules(rules.rules, areasAt(spots, p), new Date())});
   for (const id of ["now", "weather", "water"]) show(id, el("span.note", "Carregando…"));
   showPlaces(); map.fit(state); showFish(); showSky(p); showRules(p, "Rio Grande do Sul");
@@ -405,7 +410,7 @@ function load() {
   records(p, Math.min(state.radius, 50)).catch(() => null).then(x => { if (mine === run) { state.found = x; showFish(); } });
 }
 
-function go(pos) { state.pos = pos; saved.set("pos", pos); load(); }
+function go(pos) { state.pos = pos; if (pos.town) $("town").value = pos.town; saved.set("pos", pos); load(); }
 
 function locate() {
   const say = t => { $("status").textContent = t; };
@@ -435,10 +440,15 @@ async function start() {
     places: () => [...ponds.map(x => ({...x, type: "pond"})), ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra],
     ...(HOSTED ? {cloud: window.claude && connect, forecast: p => { const s = nearest(spots.filter(x => weather.spots[x.town]), p)[0]; return s?.km <= 90 ? weather.spots[s.town] : null; },
       saveFile: async (filename, data) => { const d = await window.claude?.use("downloads"); if (!d) throw new Error("no downloads here"); await d.save({filename, data}); }} : {}),
-    changed: () => { if (state.pos && state.found !== null) { showPlaces(); showFish(); } }});
+    changed: () => { fishing(); if (state.pos && state.found !== null) { showPlaces(); showFish(); } }});
   map.draw({places: ponds.map(x => ({...x, type: "pond"}))});
   $("me").onclick = $("start").onclick = locate;
   $("find").onclick = findMore;
+  $("grow").onclick = () => {
+    const big = document.body.classList.toggle("bigmap");
+    $("grow").textContent = big ? "Reduzir" : "Ampliar"; $("grow").setAttribute("aria-expanded", big);
+    map.fit(state);
+  };
   $("town").onchange = e => { const x = towns[e.target.value]; if (x) go({lat: x.lat, lng: x.lng, town: x.town}); };
   $("radius").onchange = e => { state.radius = +e.target.value; saved.set("radius", state.radius); if (state.pos) load(); };
   for (const b of document.querySelectorAll("nav button")) b.onclick = () => tab(b.dataset.tab);
@@ -449,7 +459,7 @@ async function start() {
   $("season").onclick = () => tab("rules");
   $("now").onclick = () => tab("weather");
   const last = saved.get("pos");
-  if (last) { state.pos = last; if (last.town) $("town").value = last.town; load(); }
+  if (last) { state.pos = last; if (last.town) $("town").value = last.town; load(); fishing(); if (log.live()) tab("log"); }   // back at the water: straight to the trip
 }
 
 // A new version of a page on claude.ai reloads it: come back to the same tab.
