@@ -2,6 +2,7 @@ import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, i
 import {connect} from "./cloud.js";
 import {show as showBait} from "./bait3d.js";
 import {canSwim, swim} from "./fish3d.js";
+import {careBox, dangerTag} from "./care.js";
 import {openLog} from "./log.js";
 import {openGuide} from "./guide.js";
 import {askFish} from "./identify.js";
@@ -373,8 +374,8 @@ function sizeRow(s) {
 function fishCard(s, tags, where) {
   const row = (label, value, more) => value && el("div.row", el("span", label), value, more), month = i => new Date(2026, i - 1, 15).toLocaleDateString("pt-BR", {month: "long"});
   const you = log.fish(s.id), thumb = Object.assign(el("img"), {src: `fish/${s.id}.jpg`, alt: "", loading: "lazy"});
-  const card = el("details.fish", el("summary", thumb, el("div", el("b", s.name), el("span.tags", ...tags, s.prefer && el("span", PREFER[s.prefer])))), picture(s),
-    you.n > 0 && el("p.yours", `Você já pegou ${you.n}${you.biggest ? `, o maior com ${you.biggest} cm` : ""}${you.bait ? `, mais com ${you.bait}` : ""}.`),
+  const card = el("details.fish", el("summary", thumb, el("div", el("b", s.name), el("span.tags", ...tags, dangerTag(s, el), s.prefer && el("span", PREFER[s.prefer])))), picture(s),
+    careBox(s, {el, link, hurt: guide.hurt}), you.n > 0 && el("p.yours", `Você já pegou ${you.n}${you.biggest ? `, o maior com ${you.biggest} cm` : ""}${you.bait ? `, mais com ${you.bait}` : ""}.`),
     row("Come", s.eats), row("Melhor isca", s.prefer && {natural: "Natural", artificial: "Artificial", ambas: "As duas funcionam"}[s.prefer]),
     row("Naturais", s.natural, baitPicks(s, "natural")), row("Artificiais", s.artificial, baitPicks(s, "artificial")), row("Como pescar", s.how),
     !banned(s.id) && sizeRow(s), row("Quando", s.when && `${s.months[0] === 1 && s.months[1] === 12 ? "Ano todo" : `De ${month(s.months[0])} a ${month(s.months[1])}`}, melhor: ${s.when}`),
@@ -420,7 +421,7 @@ function showBaits() {
 /** "Que peixe é este?" among the fish of the chosen kind of water. */
 function showWhich() {
   const where = {pond: "pp", rio: "rio", mar: "mar"}[state.filter];
-  askFish($("which"), {el, list: species.filter(s => !where || s.where.includes(where)), open: id => openCard("fish", id), tags: s => banned(s.id) ? [el("span.bad", "Soltar")] : []});
+  askFish($("which"), {el, list: species.filter(s => !where || s.where.includes(where)), open: id => openCard("fish", id), tags: s => [banned(s.id) && el("span.bad", "Soltar"), dangerTag(s, el)].filter(Boolean)});
 }
 
 /** Peixes, Iscas, Nós or Que peixe é?, inside the same tab. */
@@ -526,7 +527,7 @@ function locate() {
 
 async function start() {
   guide = openGuide({el, link, saved});   // needs no data: the buttons work while the rest loads
-  $("begin").onclick = $("first").onclick = guide.first; $("ruler").onclick = () => guide.ruler();
+  $("begin").onclick = $("first").onclick = guide.first; $("ruler").onclick = () => guide.ruler(); $("hurt").onclick = guide.hurt;
   if (!HOSTED && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("photos")).catch(e => console.warn("offline copy", e));
   [ponds, spots, waters, dams, species, baits, rules, weather] = await Promise.all([..."ponds spots waters dams species baits rules".split(" ").map(f => getJSON(f + ".json")),
     getJSON("weather.json").catch(() => ({spots: {}, built: 0}))]);
@@ -540,7 +541,7 @@ async function start() {
   $("town").append(...Object.keys(towns).sort((a, b) => a.localeCompare(b, "pt")).map(t => new Option(t, t)));
   $("radius").value = state.radius;
   map = openMap("map", (lat, lng) => { $("town").value = ""; go({lat, lng}); }, openPlace, geo, [...spots].sort((a, b) => BIG.includes(b.town) - BIG.includes(a.town)));
-  log = openLog({root: $("log"), el, measure: s => guide.ruler(s?.min?.cm, s?.name), which: () => { tab("fish"); view("which"); }, saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
+  log = openLog({root: $("log"), el, sheet: guide.sheet, care: s => careBox(s, {el, link, hurt: guide.hurt, brief: true}), measure: s => guide.ruler(s?.min?.cm, s?.name), which: () => { tab("fish"); view("which"); }, saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
     places: () => [...ponds.map(x => ({...x, type: "pond"})), ...waters.map(x => ({...x, type: typeOf(x), fish: fishOf(x)})),
       ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra],
     ...(HOSTED ? {cloud: window.claude && connect, forecast: p => { const s = nearest(spots.filter(x => weather.spots[x.town]), p)[0]; return s?.km <= 90 ? weather.spots[s.town] : null; },
@@ -566,7 +567,7 @@ async function start() {
   $("season").onclick = () => tab("rules");
   $("now").onclick = () => tab("weather");
   const last = saved.get("pos");
-  if (last) { state.pos = last; if (last.town) $("town").value = last.town; load(); fishing(); if (log.live()) tab("log"); }   // back at the water: straight to the trip
+  if (last) { state.pos = last; if (last.town) $("town").value = last.town; load(); fishing(); if (log.live() || log.halfway()) tab("log"); }   // back at the water: straight to the trip
 }
 
 // A new version of a page on claude.ai reloads it: come back to the same tab.

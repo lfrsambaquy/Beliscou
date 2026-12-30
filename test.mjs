@@ -180,6 +180,24 @@ assert.deepEqual(rank(species, {}).filter(x => x.off).length, 0, "no answer excl
 for (const s of species) if (s.min) { assert.ok(s.min.cm >= 10 && s.min.cm <= 100 && /^https:/.test(s.min.src[1]), s.id); assert.ok(!laws.some(r => r.fish === s.id) && s.where.join() !== "pp", `${s.id} should have no size`); }
 for (const id of ["miraguaia", "bagre", "surubim", "dourado"]) assert.equal(laws.find(r => r.fish === id)?.level, "stop", id);
 
+// How to hold each fish: every one has advice, every bagre warns of its stings, and first aid never says to cut or tie
+const {DANGER, SOURCES} = await import("./app/care.js"), {fishSize} = await import("./app/measure.js");
+for (const s of species) {
+  assert.ok(s.care.kind in DANGER && s.care.say && s.care.hold && s.care.say.length < 75 && (!s.care.src || SOURCES[s.care.src]), `${s.id}: care`);
+  assert.equal(s.care.kind === "ferrao", ["pintado", "bagre", "catfish", "jundia", "surubim"].includes(s.id), `${s.id}: only the bagres sting`);
+}
+
+// Size from a photo: a fish of 40 cm at half height, a card on the ground, the phone 60 cm above. It must fall inside the range, however the photo is turned
+for (const turn of [0, .4, 1.5, 3]) {
+  const px = (x, y, z) => { const k = 1500 / (60 - z), c = Math.cos(turn), s = Math.sin(turn); return {x: 800 + k * (x * c - y * s), y: 600 + k * (x * s + y * c)}; };
+  const r = fishSize([px(-4.28, 12, 0), px(4.28, 12, 0)], [px(-20, 0, 2.4), px(20, 0, 2.4)], 8.56);
+  assert.ok(r.low <= 40 && r.high >= 40 && Math.abs(r.cm - 40) <= 1, JSON.stringify(r));
+}
+// Photos of a catch survive the backup and the account; anything else in their place does not
+const snap = clean({...a1, catches: [{fish: "traira", n: 1, bait: "", kind: "natural", kept: false, cm: 38, est: true, pics: ["myadsr36rqjf8o", "<img>", 3]}]}).catches[0];
+assert.deepEqual([snap.pics, snap.est, snap.cm], [["myadsr36rqjf8o"], true, 38]);
+assert.ok(!("pics" in clean({...a1, catches: [{fish: "traira", n: 1, kind: "natural", pics: "x"}]}).catches[0]));
+
 // Knots: the 3D needs the same number of points at every moment, all of them numbers, and no line may jump
 for (const k of KNOTS) {
   assert.ok(/^https:/.test(k.src[1]) && k.video && k.use && knotSize(k) < 65536, k.id);

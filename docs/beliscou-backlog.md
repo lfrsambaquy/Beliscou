@@ -19,7 +19,6 @@ Up: [Beliscou](beliscou.md)
 
 Found by comparing it with Fishbrain, Fishing Points, FishVerify, Recfishwest, ANGLERS, Fishbuddy and FishRecord in December 2026. In order:
 
-- [ ] **Own photos on catches**, kept on the phone
 - [ ] **Correct a place from its card**
 - [ ] **Optional login**, only to keep the log on more than one phone. `learn.js` can already merge two logs. It needs an account at a backend, a privacy notice and a way to delete everything
 - [ ] Other states, one at a time. Rules, waters and ponds all have to be found again for each
@@ -35,6 +34,8 @@ Not wanted: a compulsory account, a feed, public fishing spots, a paid tier, a f
 - [ ] Read INC MMA/SEAP 2/2004 (Mirim and Mangueira) in full, then correct that rule
 - [ ] Read the originals of Portaria N-038-A/1983 and IBAMA 25-N/1993. The river sizes come from a university table and from the police, and they differ for jundiá (30 or 36 cm)
 - [ ] Ask IBAMA what anglers may do in the estuary of the lagoa dos Patos: INC 3/2004 speaks only of professionals
+- [ ] Measure five or six real fish with a tape and with the photo, and set the 4% and the 10% in `measure.js` from that
+- [ ] Find a study on whether the jundiá and the catfish have toxin, and advice on holding carpa, corvina and pampo from an authority
 - [ ] More knots: FG (braid to leader), chicote with side lines (dropper loop), Rapala
 - [ ] Links to good knot videos, chosen by the owner, one per knot
 - [ ] Models for the baits that have none: fruit, algae, squid, clam, fish eggs, pasta, beach worm
@@ -46,6 +47,8 @@ Not wanted: a compulsory account, a feed, public fishing spots, a paid tier, a f
 
 ## Known limits
 
+- The advice on holding is general for 27 of the 37 fish, five of them with a source only for the spines. An angler of the region should go through it.
+- The size from a photo was tested on drawn pictures only.
 - The ruler is as good as its one setting with a bank card, and moving the phone along adds a few millimetres. It says to check with a tape before keeping a fish at the limit.
 - "Que peixe é?" knows only the 37 fish of the app. The traits were written by hand from general descriptions; an angler of the region should go through them.
 - Automatic tests run on simulated phones and a simulated claude.ai page, not on real ones.

@@ -1,4 +1,5 @@
 // What the trip log can and cannot say. Pure functions, tested by ../test.mjs.
+import {isId, MAX} from "./photos.js";
 import {getMoonIllumination} from "./vendor/suncalc.js";
 
 export const caught = t => t.catches.reduce((n, c) => n + c.n, 0);
@@ -82,7 +83,7 @@ export function clean(t) {
     place: p && str(p.name) ? {name: str(p.name), key: str(p.key), ...(num(p.lat) && num(p.lng) ? {lat: p.lat, lng: p.lng} : {})} : null,
     wx: t.wx && wx.every(k => num(t.wx[k])) ? Object.fromEntries(wx.map(k => [k, t.wx[k]])) : null,
     catches: t.catches.filter(c => c && str(c.fish) && num(c.n) && c.n > 0).map(c => ({fish: str(c.fish), n: Math.round(c.n), bait: str(c.bait), kind: c.kind === "artificial" ? "artificial" : "natural",
-      kept: !!c.kept, ...(num(c.cm) ? {cm: c.cm} : {}), ...(num(c.at) ? {at: c.at} : {})}))};
+      kept: !!c.kept, ...(num(c.cm) ? {cm: c.cm, ...(c.est ? {est: true} : {})} : {}), ...(Array.isArray(c.pics) && c.pics.some(isId) ? {pics: c.pics.filter(isId).slice(0, MAX)} : {}), ...(num(c.at) ? {at: c.at} : {})}))};
 }
 const newest = (a, b) => b.start - a.start;
 

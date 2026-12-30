@@ -5,6 +5,9 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 ## 2026-12-30
 
 ### Added
+- How to hold each fish, with a warning for stings, teeth, sharp gill covers and spines, on its card and in the log. "Me machuquei" has first aid and the phone numbers, without signal.
+- Your own photos in the log, up to 4 per catch, kept on the phone without their position. The backup carries them.
+- The size of a fish from a photo, against a card beside it, as a range.
 - "Nós" in the Peixes tab: nine knots that tie themselves in 3D, one step at a time, for hooks, loops, joining lines and the reel. Each opens a video search on Instagram or YouTube.
 - "Que peixe é?" in the Peixes tab: three questions on body, tail and marks, without signal.
 - Minimum sizes for 15 fish, each with its source, and a ruler on the screen, set once with a bank card. The log warns about a kept fish that is too small.

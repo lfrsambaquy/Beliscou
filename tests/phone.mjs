@@ -1,7 +1,7 @@
 // A whole fishing trip on three phone sizes, against the built site/. Needs Playwright (docs/beliscou-how-to.md).
 //   python3 build.py --sample && node tests/phone.mjs [folder for screenshots]
 import assert from "node:assert/strict";
-import {createReadStream, existsSync, mkdirSync} from "node:fs";
+import {createReadStream, existsSync, mkdirSync, readFileSync} from "node:fs";
 import {createServer} from "node:http";
 import {createRequire} from "node:module";
 import {extname, join} from "node:path";
@@ -104,6 +104,42 @@ async function trip(browser, {device, places, dark}) {
   await fits("Ruler"); await shot("ruler");
   await $("dialog button:text-is('Fechar')").tap();
   await $(".saverow .big").tap();
+
+  // A bagre warns before the bait is chosen; its photo is measured against the card, and the catch survives a reload in the middle
+  await $(".grid select").selectOption("pintado");
+  await $(".panel .care.stop summary").tap();
+  await $(".panel .care button").tap();
+  assert.match(await $("dialog").innerText(), /0800 721 3000[^]*água quente/);
+  await fits("Injury"); await shot("injury");
+  await $("dialog button:text-is('Fechar')").tap();
+  await $(".panel .care summary").tap();
+  await reach($(".chip:text-is('Milho')"));
+  const fish40 = await page.evaluate(() => { const c = Object.assign(document.createElement("canvas"), {width: 2000, height: 1500}), x = c.getContext("2d"); x.fillStyle = "#7a8b5a"; x.fillRect(0, 0, 2000, 1500); x.fillStyle = "#ccd"; x.fillRect(400, 550, 1200, 200); x.fillStyle = "#15c"; x.fillRect(800, 1000, 256.8, 162); return c.toDataURL("image/jpeg").split(",")[1]; });
+  await $(".panel input[type=file]").last().setInputFiles({name: "peixe.jpg", mimeType: "image/jpeg", buffer: Buffer.from(fish40, "base64")});
+  await $(".panel .shot img").waitFor();
+  await $("button:text-is('Medir pela foto')").tap();
+  const put = async (i, x, y) => {
+    const [area, dot] = await Promise.all([$(".stage").boundingBox(), $(`.stage [data-i="${i}"]`).boundingBox()]);
+    await page.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2); await page.mouse.down();
+    await page.mouse.move(area.x + area.width * x / 2000, area.y + area.height * y / 1500, {steps: 3}); await page.mouse.up();
+  };
+  await put(0, 800, 1000); await put(1, 1056.8, 1000);
+  await fits("Card in the photo"); await shot("photo-card");
+  await $("button:text-is('Próximo')").tap();
+  await put(2, 400, 650); await put(3, 1600, 650);
+  const [stage, save] = await Promise.all([$(".stage").boundingBox(), $("dialog .saverow").boundingBox()]);
+  assert.ok(stage.y + stage.height <= save.y + 1, "the photo and the button fit on the screen together");
+  await fits("Fish in the photo"); await shot("photo-fish");
+  await $("dialog .saverow .big").tap();
+  const size = +await $(".panel input[type=number]").inputValue();
+  assert.ok(Math.abs(size - 38.4) <= 1.5, `measured ${size} cm`);   // 40 cm, less the 4% for a fish that is nearer than the card
+  await page.reload();
+  await $(".panel .shot img").waitFor();
+  assert.equal(+await $(".panel input[type=number]").inputValue(), size);
+  await $(".saverow .big").tap();
+  await $(".catch .shot img").first().tap();
+  await $("dialog .full").waitFor();
+  await $("dialog button:text-is('Fechar')").tap();
   await $(".grid select").selectOption("outro");
   await $(".chip:text-is('Outra')").tap();
   await $(".panel input[type=text]").fill("Isca do vô");
@@ -111,7 +147,8 @@ async function trip(browser, {device, places, dark}) {
   await $(".saverow .big").tap();
   [now] = await trips();
   assert.equal(now.catches[1].cm, 31);
-  assert.deepEqual([now.catches[2].fish, now.catches[2].bait, now.catches[2].kind, now.natural, now.artificial], ["outro", "Isca do vô", "artificial", true, true]);
+  assert.deepEqual([now.catches[2].fish, now.catches[2].est, now.catches[2].pics.length], ["pintado", true, 1]);
+  assert.deepEqual([now.catches[3].fish, now.catches[3].bait, now.catches[3].kind, now.natural, now.artificial], ["outro", "Isca do vô", "artificial", true, true]);
 
   // Opening the app again goes straight to the trip; then it ends
   await page.evaluate(() => { const saved = JSON.parse(localStorage["pesca:trips"]); saved.v[0].start -= 36e5; localStorage["pesca:trips"] = JSON.stringify(saved); });
@@ -130,6 +167,21 @@ async function trip(browser, {device, places, dark}) {
   await $("button:text-is('Guardar pescaria')").tap();
   const all = await trips();
   assert.ok(all.length === 2 && all.every(t => t.end && !t.draft));
+
+  // The backup carries the photo to another phone
+  await page.evaluate(() => { navigator.canShare = undefined; });
+  const [file] = await Promise.all([page.waitForEvent("download"), $("button:text-is('Salvar cópia')").tap()]), copy = await file.path();
+  assert.equal(Object.keys(JSON.parse(readFileSync(copy)).photos).length, 1);
+  const other = await browser.newContext({...devices[device], defaultBrowserType: undefined, serviceWorkers: "block"}), second = await other.newPage();
+  await other.route(url => !url.href.startsWith(HOME), route => route.abort());
+  second.setDefaultTimeout(5000); second.on("pageerror", e => errors.push(e.message));
+  await second.goto(HOME); await second.locator("#town").selectOption("Torres"); await second.locator("[data-tab=log]").tap();
+  await second.locator("#log input[type=file]").setInputFiles({name: "copia.json", mimeType: "application/json", buffer: readFileSync(copy)});
+  await second.locator("text=2 pescarias recuperadas e 1 foto.").waitFor();
+  await second.locator("#log details.place > summary").first().tap();
+  await second.locator(".catch .shot img").waitFor();
+  await second.waitForFunction(() => document.querySelector(".catch .shot img").naturalWidth === 1600);
+  await other.close();
 
   for (const name of ["fish", "weather", "rules", "where"]) {
     await $(`[data-tab=${name}]`).tap();

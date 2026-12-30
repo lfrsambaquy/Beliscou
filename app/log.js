@@ -1,10 +1,13 @@
 // The trip log. It stays on the phone, or in the viewer's own Claude account when the page runs there (cloud.js).
-// Only a rounded position goes out, to fetch the weather of the trip.
+// Only a rounded position goes out, to fetch the weather of the trip. Photos never leave the phone (photos.js).
+import {dangerTag} from "./care.js";
 import {inSeason} from "./lib.js";
 import {caught, EACH, FIRST, hours, merge, mine, patterns, sync} from "./learn.js";
+import {openMeasure} from "./measure.js";
+import * as photos from "./photos.js";
 
-export function openLog({root, el, measure, which, saved, species, getJSON, about, num, places, here, changed, forecast, saveFile, cloud}) {
-  let trips = saved.get("trips") || [], gone = saved.get("gone") || {}, open = null, form = null, message = "", account = null, kept = cloud ? "late" : "local", stale = false, details = false, timer;
+export function openLog({root, el, sheet, care, measure, which, saved, species, getJSON, about, num, places, here, changed, forecast, saveFile, cloud}) {
+  let trips = saved.get("trips") || [], gone = saved.get("gone") || {}, open = null, form = null, message = "", account = null, kept = cloud ? "late" : "local", stale = false, details = false, ready = null, timer;
   const done = () => trips.filter(t => t.end && !t.draft), live = () => trips.find(t => !t.end);
   const day = ms => new Date(ms).toLocaleDateString("pt-BR", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
   const clock = ms => new Date(ms).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
@@ -43,7 +46,11 @@ export function openLog({root, el, measure, which, saved, species, getJSON, abou
   }
   root.addEventListener("focusout", () => setTimeout(() => { if (stale && !root.contains(document.activeElement)) draw(); }));
 
+  const close = () => { form = null; saved.set("half", null); };
+  const inUse = () => new Set([...trips.flatMap(t => t.catches), form].flatMap(c => c?.pics || []));
+
   function store() {
+    ready = null;
     if (!keepAll()) message = kept === "account" ? "" : "Não consegui salvar neste aparelho. Salve uma cópia agora.";
     changed();
     draw();
@@ -80,13 +87,27 @@ export function openLog({root, el, measure, which, saved, species, getJSON, abou
 
   function begin(p) {
     const pos = here(), spot = p ? placeOf(p) : pos && {name: pos.name, key: `meu:${pos.name}`, lat: pos.lat, lng: pos.lng};
-    if (!live()) { trips.unshift(newTrip(spot || null, Date.now(), null)); form = null; message = ""; store(); } else draw();
+    if (!live()) { trips.unshift(newTrip(spot || null, Date.now(), null)); close(); message = ""; store(); } else draw();
   }
 
   const BAITS = [["Minhoca"], ["Massa"], ["Milho"], ["Lambari"], ["Spinner", 1], ["Plug", 1]].map(([bait, art]) => ({bait, kind: art ? "artificial" : "natural"}));
   const same = (a, b) => a.kind === b.kind && a.bait.toLowerCase() === b.bait.toLowerCase();
   const photo = id => Object.assign(document.createElement("img"), {src: `fish/${id}.jpg`, alt: "", onerror: e => e.target.remove()});
   const baitName = c => c.bait || (c.kind === "artificial" ? "artificial" : "natural");
+
+  /** One of your photos. Empty when it is on another phone. */
+  function shot(id, onclick) {
+    const img = el("img"), b = button("", onclick, ".shot"); b.append(img); b.ariaLabel = "Ver a foto"; img.alt = "Sua foto";
+    photos.get(id).then(blob => { if (!blob) throw 0; img.src = URL.createObjectURL(blob); img.onload = () => URL.revokeObjectURL(img.src); }).catch(() => { b.disabled = true; b.replaceChildren(el("small", "Foto em outro aparelho")); });
+    return b;
+  }
+  /** The photo over the app. `actions` are the buttons for a catch still being written. */
+  async function lookAt(id, name, actions = () => []) {
+    const blob = await photos.get(id).catch(() => null); if (!blob) return;
+    const img = Object.assign(el("img.full"), {src: URL.createObjectURL(blob), alt: name}), file = new File([blob], "peixe.jpg", {type: "image/jpeg"});
+    const row = el("div.actions"), box = sheet(name, img, row);
+    row.append(...actions(blob, () => box.close()), ...(!cloud && navigator.canShare?.({files: [file]}) ? [button("Enviar ou salvar", () => navigator.share({files: [file]}).catch(() => {}), ".alt")] : []));
+  }
 
   /** The fish to offer: caught on this trip, then stocked at the place, then your usual ones, then what lives in this kind of water now. */
   function likely(t) {
@@ -99,11 +120,11 @@ export function openLog({root, el, measure, which, saved, species, getJSON, abou
 
   /** Photos to tap. Tapping one opens the panel with the bait last used on this trip already chosen. */
   function fishGrid(t) {
-    const list = likely(t), pick = id => { const last = t.catches.at(-1); form = {trip: t.id, fish: id, n: 1, cm: "", kept: false, bait: last?.bait ?? "", kind: last?.kind || "", ...(t.end ? {} : {at: Date.now()})}; draw(); };
+    const list = likely(t), pick = id => { const last = t.catches.at(-1); form = {trip: t.id, fish: id, n: 1, cm: "", pics: [], kept: false, bait: last?.bait ?? "", kind: last?.kind || "", ...(t.end ? {} : {at: Date.now()})}; draw(); };
     const other = document.createElement("select");
     other.append(new Option("Outro peixe…", ""), ...[...species].sort((a, b) => a.name.localeCompare(b.name, "pt")).map(s => new Option(s.name, s.id)), new Option("Não está na lista", "outro"));
     other.ariaLabel = "Outro peixe"; other.onchange = () => other.value && pick(other.value);
-    return el("div.grid", ...list.slice(0, 6).map(s => { const b = button("", () => pick(s.id), ".tap"); b.append(photo(s.id), el("span", s.name)); return b; }), other, button("Não sei que peixe é", which, ".alt"));
+    return el("div.grid", ...list.slice(0, 6).map(s => { const b = button("", () => pick(s.id), ".tap"); b.append(photo(s.id), el("span", s.name, dangerTag(s, el))); return b; }), other, button("Não sei que peixe é", which, ".alt"));
   }
 
   /** One catch: new, or an old one being corrected (form.was). Everything typed lives in `form`, so a redraw loses nothing. */
@@ -113,36 +134,60 @@ export function openLog({root, el, measure, which, saved, species, getJSON, abou
     const chips = [...used.slice(0, 5), ...BAITS.filter(b => !used.slice(0, 5).some(u => same(u, b)))].slice(0, 6);
     if (f.kind && f.bait && !f.other && !chips.some(c => same(c, f))) chips[chips.length - 1] = {bait: f.bait, kind: f.kind};
     const save = () => {
-      const size = Math.round(+f.cm), bait = f.bait.trim(), c = {fish: f.fish, n: f.n, bait, kind: f.kind, kept: f.kept, ...(size > 0 && size <= 250 ? {cm: size} : {}), ...(f.at ? {at: f.at} : {})};
+      const size = Math.round(+f.cm), bait = f.bait.trim(), c = {fish: f.fish, n: f.n, bait, kind: f.kind, kept: f.kept, ...(size > 0 && size <= 250 ? {cm: size, ...(f.est ? {est: true} : {})} : {}), ...(f.pics.length ? {pics: f.pics} : {}), ...(f.at ? {at: f.at} : {})};
       const i = f.was ? t.catches.findIndex(x => JSON.stringify(x) === f.was) : -1;
       i < 0 ? t.catches.push(c) : t.catches.splice(i, 1, c);
       t[f.kind] = true;
       message = i < 0 ? `Guardado: ${f.n} ${fishName(f.fish)}. Nesta pescaria: ${many(caught(t), "peixe", "peixes")}.` : "Peixe corrigido.";
-      form = null; store();
+      close(); store();
     };
+    /** The phone may close the page while the camera is open: the catch comes back with the page. */
+    const hold = () => saved.set("half", f), album = el("div.shots"), trouble = el("p.bad");
+    async function take(e) {
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      trouble.textContent = "Guardando a foto…";
+      try { f.pics.push(await photos.add(file)); trouble.textContent = ""; hold(); }
+      catch (x) { console.warn("photo", x); trouble.textContent = x?.name === "QuotaExceededError" ? "Sem espaço no aparelho para mais fotos." : "Não consegui guardar esta foto. Tente outra."; }
+      showShots();
+    }
+    const camera = input({type: "file", accept: "image/*", hidden: true}, take), gallery = input({type: "file", accept: "image/*", hidden: true}, take); camera.setAttribute("capture", "environment");
+    const sizeUp = blob => openMeasure({el, sheet, blob, min: species.find(s => s.id === f.fish)?.min?.cm, name: fishName(f.fish), done: s => { Object.assign(f, {cm: s.cm, est: true, more: true}); hold(); paint(); }}).catch(e => { console.warn("measure", e); trouble.textContent = "Não consegui abrir esta foto."; });
+    const showShots = () => album.replaceChildren(...f.pics.map(id => shot(id, () => lookAt(id, fishName(f.fish), (blob, shut) => [
+      button("Medir o peixe", () => { shut(); sizeUp(blob); }),
+      button("Remover a foto", () => { f.pics = f.pics.filter(x => x !== id); hold(); shut(); showShots(); }, ".alt")]))),
+      f.pics.length ? button("Medir pela foto", async () => { const blob = await photos.get(f.pics.at(-1)).catch(() => null); if (blob) sizeUp(blob); }) : "",
+      ...(f.pics.length < photos.MAX ? [button(f.pics.length ? "Outra foto" : "Tirar foto", () => { hold(); camera.click(); }, ".alt"), button("Da galeria", () => { hold(); gallery.click(); }, ".alt")] : []));
+    showShots();
     const paint = () => {
       const chip = (text, on, act) => { const b = button(text, act, ".chip"); b.setAttribute("aria-pressed", on); return b; }, set = x => () => { Object.assign(f, x); paint(); };
       const tip = species.find(s => s.id === f.fish), go = button(f.kind ? "Guardar" : "Escolha a isca", save, ".big"); go.disabled = !f.kind;
       const count = el("b", String(f.n)), step = (label, text, d) => Object.assign(button(text, () => { f.n = Math.min(99, Math.max(1, f.n + d)); count.textContent = f.n; }, ".step"), {ariaLabel: label});
-      const pond = places().find(p => placeOf(p).key === t.place?.key)?.type === "pond", small = el("p.bad"), warn = () => { small.hidden = !(tip?.min && !pond && f.kept && +f.cm > 0 && +f.cm < tip.min.cm); small.textContent = small.hidden ? "" : `Menor que o mínimo de ${tip.min.cm} cm: solte.`; };
-      const more = el("details.more", el("summary", "Tamanho e destino"), field("Maior, em cm", input({type: "number", min: 1, max: 250, inputMode: "numeric", value: f.cm, oninput: e => { f.cm = e.target.value; warn(); }})), button("Medir na régua", () => measure(tip), ".alt"),
+      const pond = places().find(p => placeOf(p).key === t.place?.key)?.type === "pond", small = el("p.bad"), guess = el("p.note"), warn = () => {
+        const under = +f.cm < tip?.min?.cm, near = f.est && f.cm * .9 < tip?.min?.cm;
+        small.hidden = !(tip?.min && !pond && f.kept && +f.cm > 0 && (under || near));
+        small.textContent = small.hidden ? "" : under ? `Menor que o mínimo de ${tip.min.cm} cm: solte.` : `Perto do mínimo de ${tip.min.cm} cm, e a foto erra uns 10%: confira com uma fita métrica antes de levar.`;
+        guess.textContent = f.est && +f.cm > 0 ? `Cerca de ${f.cm} cm pela foto. Pode errar uns 10%.` : "";
+      };
+      const more = el("details.more", el("summary", "Tamanho e destino"), field("Maior, em cm", input({type: "number", min: 1, max: 250, inputMode: "numeric", value: f.cm, oninput: e => { f.cm = e.target.value; f.est = false; warn(); }})), button("Medir na régua", () => measure(tip), ".alt"),
         check("Soltei o peixe", !f.kept, e => { f.kept = !e.target.checked; warn(); }), small);
       warn();
       more.open = !!f.more; more.ontoggle = () => { f.more = more.open; };
-      box.replaceChildren(el("div.catch", photo(f.fish), el("div", el("b", fishName(f.fish)), el("small", f.was ? "Corrigir" : "Com qual isca?")), button("Voltar", () => { form = null; draw(); }, ".alt")),
+      box.replaceChildren(el("div.catch", photo(f.fish), el("div", el("b", fishName(f.fish)), el("small", f.was ? "Corrigir" : "Com qual isca?")), button("Voltar", () => { close(); draw(); }, ".alt")), !f.was && tip && tip.care.kind !== "calmo" ? care(tip) : "",
         el("div.chips", ...chips.map(c => chip(c.bait, !f.other && !!f.kind && same(c, f), set({...c, other: false}))), chip("Outra", !!f.other, set({other: true, bait: "", kind: f.kind || "natural"}))),
         f.other ? el("div", field("Qual isca", input({type: "text", value: f.bait, maxLength: 60, placeholder: "Pode deixar em branco", oninput: e => { f.bait = e.target.value; }})),
           check("É artificial", f.kind === "artificial", e => { f.kind = e.target.checked ? "artificial" : "natural"; })) : "",
         !f.kind && tip?.natural ? el("p.note", `Costuma funcionar: ${tip.natural}`) : "",
-        el("div.saverow", el("div.stepper", step("Menos um", "−", -1), count, step("Mais um", "+", 1)), go), more);
+        el("div.saverow", el("div.stepper", step("Menos um", "−", -1), count, step("Mais um", "+", 1)), go), album, trouble, guess, camera, gallery, f.pics.length ? "" : el("p.note", "Para medir pela foto, ponha um cartão deitado ao lado do peixe e fotografe bem de cima. Use um cartão sem dados, como o de transporte ou fidelidade."), more);
     };
     paint();
     return box;
   }
 
-  const fixable = (t, c, i) => el("div.catch", photo(c.fish), el("div", el("b", `${c.n} ${fishName(c.fish)}`), el("small", [c.at && clock(c.at), c.cm && `${c.cm} cm`, baitName(c), c.kept ? "levei" : "soltei"].filter(Boolean).join(", "))),
-    Object.assign(button("Corrigir", () => { form = {trip: t.id, was: JSON.stringify(c), other: false, more: true, ...c, cm: c.cm || ""}; if (!c.bait) form.other = true; draw(); root.querySelector(".panel")?.scrollIntoView({block: "center"}); }, ".alt"), {ariaLabel: `Corrigir ${fishName(c.fish)}`}),
-    Object.assign(button("Tirar", () => { t.catches.splice(i, 1); form = null; store(); }, ".alt"), {ariaLabel: `Tirar ${fishName(c.fish)}`}));
+  const fixable = (t, c, i) => el("div.catch", c.pics ? shot(c.pics[0], () => lookAll(c)) : photo(c.fish), el("div", el("b", `${c.n} ${fishName(c.fish)}`), el("small", [c.at && clock(c.at), c.cm && `${c.est ? "cerca de " : ""}${c.cm} cm`, c.pics?.length > 1 && `${c.pics.length} fotos`, baitName(c), c.kept ? "levei" : "soltei"].filter(Boolean).join(", "))),
+    Object.assign(button("Corrigir", () => { form = {trip: t.id, was: JSON.stringify(c), other: false, more: true, ...c, cm: c.cm || "", pics: [...(c.pics || [])]}; if (!c.bait) form.other = true; draw(); root.querySelector(".panel")?.scrollIntoView({block: "center"}); }, ".alt"), {ariaLabel: `Corrigir ${fishName(c.fish)}`}),
+    Object.assign(button("Tirar", () => { t.catches.splice(i, 1); close(); store(); }, ".alt"), {ariaLabel: `Tirar ${fishName(c.fish)}`}));
+
+  const lookAll = c => c.pics.length < 2 ? lookAt(c.pics[0], fishName(c.fish)) : sheet(fishName(c.fish), el("div.shots", ...c.pics.map(id => shot(id, () => lookAt(id, fishName(c.fish))))));
 
   function editor(t) {
     const keep = () => { keepAll(); changed(); }, all = places(), names = Object.assign(document.createElement("datalist"), {id: "places"});
@@ -172,13 +217,13 @@ export function openLog({root, el, measure, which, saved, species, getJSON, abou
   const remove = t => button("Apagar", e => {
     const b = e.currentTarget;
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Toque de novo para apagar"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Apagar"; }, 4000); return; }
-    gone[t.id] = Math.max(Date.now(), (t.rev || 0) + 1); trips = trips.filter(x => x !== t); open = null; form = null; store();
+    gone[t.id] = Math.max(Date.now(), (t.rev || 0) + 1); trips = trips.filter(x => x !== t); open = null; close(); store();
   }, ".alt");
   function finish(t) {
     const end = t.end || Date.now();
     if (end <= t.start || end > Date.now() + 6e4) { message = end <= t.start ? "O fim precisa ser depois do começo." : "O fim não pode estar no futuro."; return draw(); }
     if (end - t.start > 48 * 36e5) { message = "Mais de 48 horas em uma pescaria? Corrija o começo ou o fim."; if (!t.end) { t.end = end; t.draft = true; keepAll(); } return draw(); }
-    t.end = end; delete t.draft; form = null; open = null; message = "Pescaria guardada."; trips.sort((a, b) => b.start - a.start); store(); weatherForAll();
+    t.end = end; delete t.draft; close(); open = null; message = "Pescaria guardada."; trips.sort((a, b) => b.start - a.start); store(); weatherForAll();
   }
 
   function learned() {
@@ -196,23 +241,26 @@ export function openLog({root, el, measure, which, saved, species, getJSON, abou
     const ios = !cloud && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone, since = done().length - (saved.get("copied") || 0);
     const say = el("p.note", ios ? "No iPhone, adicione o app à Tela de Início: o Safari pode apagar os dados de um site depois de 7 dias sem uso. " : "",
       kept === "account" ? "Diário salvo na sua conta Claude, só você vê. " : kept === "late" ? "Ainda sem contato com a sua conta: por enquanto o diário está só neste aparelho. " : "O diário fica só neste aparelho. ",
-      "A cópia inclui os lugares onde você pescou.");
+      "As fotos ficam só neste aparelho, sem a localização. A cópia leva as fotos e os lugares onde você pescou.");
     const file = input({type: "file", accept: ".json,application/json", hidden: true}, async e => {
       try {
         const data = JSON.parse(await e.target.files[0].text()), r = merge(trips, data);
         trips = r.trips;
+        const back = await photos.unpack(data.photos, inUse()).catch(() => 0);
         for (const [k, v] of Object.entries(data.notes || {})) if (k.startsWith("nota:") && typeof v === "string" && !saved.get(k)) saved.set(k, v);
-        message = `${many(r.added, "pescaria recuperada", "pescarias recuperadas")}.`; store();
+        message = `${many(r.added, "pescaria recuperada", "pescarias recuperadas")}${back ? ` e ${many(back, "foto", "fotos")}` : ""}.`; store();
       } catch { message = "Este arquivo não é uma cópia do Beliscou."; draw(); }
     });
     return el("section.card", el("h2", "Cópia de segurança"), since >= 3 && kept !== "account" && el("p.old", `${since} pescarias ainda sem cópia.`), say, el("div.actions", button("Salvar cópia", async () => {
       const notes = Object.fromEntries(saved.keys("nota:").map(k => [k, saved.get(k)])), name = `beliscou-${new Date().toISOString().slice(0, 10)}.json`;
-      const f = new File([JSON.stringify({app: "pesca-rs", trips: done(), notes})], name, {type: "application/json"});
       try {
+        const f = ready || new File([JSON.stringify({app: "pesca-rs", trips: done(), notes, photos: await photos.pack(done().flatMap(t => t.catches).flatMap(c => c.pics || []))})], name, {type: "application/json"});
+        ready = null;
         if (saveFile) await saveFile(name, f);
-        else if (navigator.canShare?.({files: [f]})) await navigator.share({files: [f]});
+        else if (navigator.canShare?.({files: [f]})) await navigator.share({files: [f]}).catch(e => { if (e.name !== "NotAllowedError") throw e; ready = f; });   // gathering the photos took longer than a tap lasts
         else { const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(f), download: name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); }
-        saved.set("copied", done().length); draw();
+        if (ready) message = "Cópia pronta. Toque de novo em Salvar cópia."; else saved.set("copied", done().length);
+        draw();
       } catch (e) { if (e.name !== "AbortError" && e.code !== "declined") { message = "Não consegui salvar a cópia."; draw(); } }
     }, since >= 3 ? "" : ".alt"), button("Recuperar cópia", () => file.click(), ".alt"), file));
   }
@@ -236,7 +284,7 @@ export function openLog({root, el, measure, which, saved, species, getJSON, abou
       const body = () => [t.wx ? el("p", `${num(t.wx.temp)}°C, vento ${num(t.wx.wind)} km/h, ${num(t.wx.rain, 1)} mm de chuva, ${num(t.wx.hpa)} hPa (${t.wx.change >= 0 ? "+" : "−"}${num(Math.abs(t.wx.change), 1)} em um dia).`)
         : el("p.note", t.place?.lat == null ? "Sem tempo: este lugar não tem posição no mapa." : forecast ? "Sem previsão guardada para esta data." : "O tempo entra quando houver conexão."), ...editor(t), el("div.actions", button("Pronto", () => finish(t)), remove(t))];
       if (open === t.id) { d.open = true; d.append(...body()); }
-      d.ontoggle = () => { if (d.open && open !== t.id) { open = t.id; form = null; draw(); } else if (!d.open && open === t.id) { open = null; form = null; } };
+      d.ontoggle = () => { if (d.open && open !== t.id) { open = t.id; close(); draw(); } else if (!d.open && open === t.id) { open = null; close(); } };
       out.push(d);
     }
     if (list.length || saved.get("copied")) out.push(backup()); else out.push(el("section.card", el("p.note", "Trocou de aparelho? "), ...backup().querySelectorAll(".actions")));
@@ -249,12 +297,15 @@ export function openLog({root, el, measure, which, saved, species, getJSON, abou
   draw(); weatherForAll();
   cloud?.({changed: receive, status: s => { if (s === kept) return; kept = s; if (!live() && !form && !open && !root.contains(document.activeElement)) draw(); }}).then(a => { account = a; send(); }).catch(() => { kept = "local"; });
   if (cloud) addEventListener("online", send);
-  return {draw, begin, live: () => !!live(), place: key => mine(done(), {place: key}), fish: id => mine(done(), {fish: id}), noted: () => keepAll(),
+  const page = {draw, begin, live: () => !!live(), place: key => mine(done(), {place: key}), fish: id => mine(done(), {fish: id}), noted: () => keepAll(),
     // A catch not saved yet, for the page to put back after a reload.
     halfway: () => form,
     resume(d) {
       if (!d?.fish || !trips.some(t => t.id === d.trip)) return;
-      form = d; if (live()?.id !== d.trip) open = d.trip;
+      form = {...d, pics: d.pics || []}; if (live()?.id !== d.trip) open = d.trip;
       draw();
     }};
+  page.resume(saved.get("half", 30 * 6e4));
+  if (trips.length) photos.tidy(inUse()).catch(e => console.warn("photos", e));
+  return page;
 }

@@ -21,6 +21,13 @@ flowchart LR
   app --> fish3d[fish3d.js]
   app --> bait3d[bait3d.js]
   app --> guide[guide.js]
+  guide --> care[care.js]
+  app --> care
+  log --> care
+  log --> photos[photos.js]
+  log --> measure[measure.js]
+  measure --> photos
+  learn --> photos
   guide --> knots[knots.js]
   guide --> knot3d[knot3d.js]
   app --> knot3d
@@ -49,7 +56,10 @@ flowchart LR
 | `app/map.js` | Leaflet map: OpenStreetMap tiles, or the built-in map when `geo` is given |
 | `app/stage3d.js` | The one WebGL canvas every 3D card shares: camera, touch, loop |
 | `app/fish3d.js` | The swimming toy fish: shapes, colours and shaders |
-| `app/guide.js` | Pages over the app: the first fishing trip and the ruler |
+| `app/guide.js` | Pages over the app: the first fishing trip and the ruler. Its `sheet()` opens every other page |
+| `app/care.js` | How to hold each fish, and the first aid page |
+| `app/photos.js` | The photos of catches: makes them small, keeps, packs and restores them |
+| `app/measure.js` | The size of a fish from a photo: `fishSize()`, and the page to mark the points |
 | `app/knots.js` | Nine knots as curves in space: `strands(knot, t)` gives the lines at any moment, `draw()` an SVG of a step |
 | `app/knot3d.js` | A knot tying itself in 3D, with its step buttons, and the "Nós" page |
 | `app/identify.js` | "Que peixe é?": the questions, `rank()` and its page |
@@ -108,6 +118,8 @@ When a service fails, its section says so and the rest of the page works.
 | `nota:<place>` | Your note about a pond |
 | `tempo:`, `uf:`, `osm:`, `peixes:` | Saved answers from the services above |
 
+Photos are too big for `localStorage`. They are in IndexedDB, database `beliscou`, store `photos`: the id is the time in base 36 plus six random characters, the value the bytes of a JPEG of at most 1,600 px. The canvas that shrinks them also drops the camera's data, position included. A photo that no catch uses is removed the next time the app opens, after one day. The key `half` keeps the catch being written, because a phone may close the page while the camera is open.
+
 ## A trip
 
 ```js
@@ -117,7 +129,7 @@ When a service fails, its section says so and the rest of the page works.
   draft,                        // true while a past trip is being written
   place: {name, key, lat, lng}, // or null; a typed place may have no position
   natural, artificial,          // baits tried, also when nothing was caught
-  catches: [{fish, n, bait, kind, kept, cm, at}],   // kind: "natural" or "artificial"; cm and at are optional
+  catches: [{fish, n, bait, kind, kept, cm, est, pics, at}],   // kind: "natural" or "artificial"; est: cm came from a photo; pics: ids of up to 4 photos; the last four are optional
   notes,
   wx: {temp, wind, hpa, change, rain}               // or null; change is the pressure against a day before
 }
@@ -138,4 +150,5 @@ When a service fails, its section says so and the rest of the page works.
 ## Sync on claude.ai
 
 Each trip is one document in `data/users/<viewer id>/`, private to the viewer. Pond notes share the document `notas`. The phone's copy is the working one: it saves there first and sends after 0.8 seconds.
+Photos are not sent: the other device shows *Foto em outro aparelho*. A backup carries them.
 A deleted trip leaves `{gone: true, rev}`. A trip missing on the server is sent again, never deleted here.

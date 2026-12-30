@@ -59,6 +59,7 @@ Pesque e pague ponds.
 | `photo` | `[author, licence, iNaturalist photo id]` |
 | `looks` | `body`, `tail` and `marks` for "Que peixe é?", the most typical value first. The values are those of `QUESTIONS` in `identify.js` |
 | `tell` | One sentence with the sign that sets it apart |
+| `care` | How to hold it. `kind`: `ferrao`, `dentes`, `corte`, `espinhos` or `calmo` (nothing to fear), which sets the word and colour; `say`, one line; `hold`, what to do; `src`: a key of `SOURCES` in `care.js`. `fb` (FishBase) backs only the number of spines. Without it the app shows no source |
 | `min` | Smallest legal size: `cm`, total length; `src`, `[label, url]`; `note`. Only from a source. Without it the card says none was found |
 | `nomin` | Why the size found in the law does not fit this fish |
 

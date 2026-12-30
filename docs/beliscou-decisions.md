@@ -38,6 +38,14 @@ Newest at the bottom of each group. To reverse one, add a line saying what chang
 
 **Knots are our own 3D, not copied videos.** The videos on Instagram belong to who made them, need a login and a signal, and disappear. Each knot has a button that opens a search there and on YouTube. A single video can be linked once somebody has watched it and it is right.
 
+**Say what hurts before the fish is held.** Each fish says it in one line, on its card and in the log when it is picked. Stings, teeth and the first aid follow the Ministry of Health's guide and the handbook of the Ministry of Fisheries; what has no source says it is general guidance. The app never says a bagre is harmless: the guide says most have toxin, and which ones do not was not found.
+
+**Photos stay on the phone.** They are heavy, private and show places. The backup carries them.
+
+**The size from a photo is a range.** It needs a card beside the fish: a small fish near the lens looks like a big one. Two marks on one long side of the card, two on the fish. Correcting the perspective from the four corners of the card was tried in a simulation and refused: on a fish of 80 cm it could miss by 80%. With the phone tilted up to 20 degrees, the chosen way stayed within about 10%. The result is taken down by 4%, because the fish is higher than a card on the ground. No real fish was measured yet. Near a legal minimum the app asks for a tape.
+
+**No recognition of the fish in the photo.** Finding the fish or its species by itself would need a paid service or a heavy model.
+
 **The ruler is set with a bank card.** A browser does not know the real size of its screen. The short side is used because the long one does not fit across a phone.
 
 ## Technical
