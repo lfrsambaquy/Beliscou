@@ -1,14 +1,14 @@
 // Leaflet with OpenStreetMap, free and without a key. Where tiles are blocked, a map of the state drawn from `geo` instead.
-const COLOR = {pond: "#b85c00", rio: "#1668a8", mar: "#0c7f8c", other: "#6b5b95"};
+const COLOR = {pond: "#e8502f", rio: "#2b83a0", mar: "#0b5f57", other: "#6b5b95"};
 const RS = [-29.9, -53.3];
 
 /** Towns, borders and lagoons. Everything that is not land shows the background, which is water. */
 function drawState(L, m, geo, towns) {
   const flip = rings => rings.map(r => r.map(([x, y]) => [y, x])), still = {interactive: false, renderer: L.canvas({padding: .5})};
   const area = (list, fillColor) => L.polygon(list.map(flip), {...still, stroke: false, fillColor, fillOpacity: 1}).addTo(m);
-  area(geo.near, "#d9dcd2"); area(geo.state, "#f7f3e3"); area(geo.lake, "#b7dbe6");
-  L.polyline(flip(geo.borders), {...still, color: "#d3c9ab", weight: 1}).addTo(m);
-  m.getContainer().style.background = "#b7dbe6";
+  area(geo.near, "#e4dfcd"); area(geo.state, "#fbf7ea"); area(geo.lake, "#a9d3cd");
+  L.polyline(flip(geo.borders), {...still, color: "#dccfae", weight: 1}).addTo(m);
+  m.getContainer().style.background = "#a9d3cd";
   m.attributionControl.addAttribution(geo.credit);
   const names = L.layerGroup().addTo(m);
   const label = () => {
@@ -51,8 +51,8 @@ export function openMap(id, onTap, onOpen, geo, towns) {
           else L.popup({autoPanPaddingTopLeft: [50, 64], autoPanPaddingBottomRight: [10, 10]}).setLatLng([p.lat, p.lng]).setContent(popup(p)).openOn(m);
         }).addTo(pins);
       if (!pos) return;
-      L.circle([pos.lat, pos.lng], {radius: radius * 1000, color: "#0b5d57", weight: 2, fillOpacity: .04, interactive: false}).addTo(me);
-      L.circleMarker([pos.lat, pos.lng], {radius: 7, color: "#fff", weight: 3, fillColor: "#c22f21", fillOpacity: 1, interactive: false}).addTo(me);
+      L.circle([pos.lat, pos.lng], {radius: radius * 1000, color: "#0b5f57", weight: 2, fillOpacity: .04, interactive: false}).addTo(me);
+      L.circleMarker([pos.lat, pos.lng], {radius: 7, color: "#fff", weight: 3, fillColor: "#0a2f2b", fillOpacity: 1, interactive: false}).addTo(me);
     },
     fit({pos, radius}) { m.invalidateSize(); m.fitBounds(L.latLng(pos.lat, pos.lng).toBounds(radius * 2000)); },
     resize() { m.invalidateSize(); }

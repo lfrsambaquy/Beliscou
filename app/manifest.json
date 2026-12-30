@@ -1,2 +1,2 @@
-{"name": "Beliscou", "short_name": "Beliscou", "start_url": "./", "display": "standalone", "background_color": "#eef2ee", "theme_color": "#0b5d57",
+{"name": "Beliscou", "short_name": "Beliscou", "start_url": "./", "display": "standalone", "background_color": "#f4ecd6", "theme_color": "#f4ecd6",
  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
