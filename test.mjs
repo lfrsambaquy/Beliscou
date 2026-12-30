@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {existsSync, readdirSync, readFileSync} from "node:fs";
+import {ids as baitModels, size} from "./app/bait3d.js";
 import {canSwim, ids as models} from "./app/fish3d.js";
 import {clean, merge, mine, patterns, sync} from "./app/learn.js";
 import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, nearestOn, samePond, sky, turns} from "./app/lib.js";
@@ -81,6 +82,22 @@ for (const f of species) {
   assert.ok(banned.has(f.id) || (["natural", "artificial", "ambas"].includes(f.prefer) && f.natural && f.artificial && f.how), f.id);
 }
 assert.equal(models.length, species.length);
+
+// Baits: text, model and picture for each, and every one is of use to some fish
+const baits = JSON.parse(readFileSync(new URL("./app/baits.json", import.meta.url))), fishFor = b => species.filter(f => !banned.has(f.id) && new RegExp(b.match, "i").test(f[b.kind] || "")).map(f => f.id);
+assert.deepEqual(baits.map(b => b.id).sort(), [...baitModels].sort());
+for (const b of baits) {
+  assert.ok(["natural", "artificial"].includes(b.kind) && b.name && b.what && b.use && (!b.src || /^https:/.test(b.src[1])) && fishFor(b).length, b.id);
+  assert.ok(existsSync(new URL(`./app/bait/${b.id}.webp`, import.meta.url)), `${b.id}: run node tools/bait-pictures.mjs`);
+  assert.ok(!b.match.includes("(?<"), `${b.id}: older iPhones do not know lookbehind`);
+  if (b.id === "lambari") continue;   // drawn by fish3d.js
+  const m = size(b.id);
+  assert.ok(m.whole && m.points < 65536 && m.reach > .5 && m.reach < 1, `${b.id}: model`);
+}
+const for_ = id => fishFor(baits.find(b => b.id === id));
+assert.ok(for_("racao").includes("pacu") && !for_("racao").includes("pintado"), "coração is not ração");
+assert.ok(!for_("lambari").includes("tambica") && for_("lambari").includes("traira"), "a piece of lambari is not a live fish");
+assert.ok(!for_("silicone").includes("corvina"), "a silicone shad is not a worm");
 
 // Rivers, lagoons, dams and beaches
 const water = (name, town) => waters.find(w => w.name === name && (!town || w.town === town)), far = (w, p) => w.line ? nearestOn(w.line, p).km : km(w, p);

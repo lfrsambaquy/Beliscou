@@ -1,8 +1,10 @@
 import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, nearest, nearestOn, samePond, sky, turns} from "./lib.js";
 import {connect} from "./cloud.js";
-import {canSwim, stop, swim} from "./fish3d.js";
+import {show as showBait} from "./bait3d.js";
+import {canSwim, swim} from "./fish3d.js";
 import {openLog} from "./log.js";
 import {openMap} from "./map.js";
+import {stop} from "./stage3d.js";
 
 const $ = id => document.getElementById(id), DAY = 864e5, RECHECK_DAYS = 120;
 const saved = {
@@ -17,7 +19,7 @@ const state = {pos: null, radius: saved.get("radius") || 50, filter: "all", plac
 // On claude.ai the page may not call other sites or ask for the position: build.py --artifact ships that data beside it.
 const HOSTED = !!document.querySelector("meta[name=hosted]");
 let snapshot, geo;
-let ponds, spots, waters, dams, species, rules, weather, map, log, run = 0;
+let ponds, spots, waters, dams, species, baits, rules, weather, map, log, run = 0;
 
 /** el("p.note", "text", child, ...): text is always inserted as text, never as HTML. */
 function el(tag, ...kids) {
@@ -241,7 +243,7 @@ function waterCard(p) {
   const season = p.type === "rio" && !p.closed && activeRules(rules.rules, [p.rules], new Date()).find(r => r.from), at = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
   const row = (label, ...value) => value.some(Boolean) && el("div.row", el("span", label), ...value);
   const names = (ids = [], also = []) => (ids.length || also.length) > 0 && el("div", ids.length > 0 && el("div.picks", ...[...ids].sort((a, b) => byId(b).native - byId(a).native).map(id =>
-    Object.assign(el("button.pick", byId(id).name + (banned(id) ? " (soltar)" : "")), {onclick: () => openFish(id)}))), also.length > 0 && el("p.note", `${ids.length ? "Também" : "Sem ficha aqui"}: ${also.join(", ")}.`));
+    Object.assign(el("button.pick", byId(id).name + (banned(id) ? " (soltar)" : "")), {onclick: () => openCard("fish", id)}))), also.length > 0 && el("p.note", `${ids.length ? "Também" : "Sem ficha aqui"}: ${also.join(", ")}.`));
   return el("details.place." + p.type, el("summary", el("b", p.name), el("span.sub", p.kind === "rio" ? `${KIND.rio}, ponto mais perto a ${p.km < 1 ? "menos de 1" : num(p.km)} km` : `${KIND[p.kind]}, ${p.town}, ${dist(p)}`),
       el("span.tags", p.closed ? el("span.bad", "Área protegida, não pesque") : season && el("span.bad", "Em defeso, com limites"))),
     yours(log.place(key(p))),
@@ -258,12 +260,6 @@ function waterCard(p) {
       .flatMap(([n, u], i) => [i ? ", " : "", link(n, u)]), ". Registro mostra que a espécie já foi achada ali, não a quantidade."));
 }
 
-/** From a fish named on a water's card to its own card, with baits. */
-function openFish(id) {
-  tab("fish");
-  const c = [...document.querySelectorAll(`[data-fish=${id}]`)].pop();   // the open water section comes last
-  if (c) { c.open = true; c.scrollIntoView({block: "start"}); }
-}
 
 const extraCard = p => el("details.place." + p.type, el("summary", el("b", p.name), el("span.sub", `${p.sub}, ${dist(p)}`)),
   el("p", "Mapeado por voluntários do OpenStreetMap. Estar no mapa não quer dizer que a pesca é permitida."),
@@ -352,30 +348,78 @@ const PREFER = {natural: "Isca natural", artificial: "Isca artificial", ambas: "
 function picture(s) {
   const [by, licence, id] = s.photo, box = el("div.photo"), img = Object.assign(el("img"), {src: `fish/${s.id}.jpg`, alt: s.name, loading: "lazy"});
   const credit = el("p.note", "Foto: ", link(by, `https://www.inaturalist.org/photos/${id}`), `, ${licence}`), toy = el("p.note", "Só por diversão, não use para identificar. Arraste para girar, toque para acelerar.");
+  const back = () => { box.classList.remove("water"); box.replaceChildren(img); toy.replaceWith(credit); btn.textContent = "Ver em 3D"; };
   const btn = Object.assign(el("button.btn.alt", "Ver em 3D"), {onclick: () => {
-    if (box.classList.toggle("water")) {
-      for (const b of document.querySelectorAll(".photo.water")) if (b !== box) b.parentNode.querySelector("button").click();   // one swims at a time
-      box.replaceChildren();
-      if (!swim(s.id, box)) { box.classList.remove("water"); box.append(img); btn.replaceWith(el("p.note", "Este aparelho não mostra 3D.")); return; }
-      credit.replaceWith(toy); btn.textContent = "Ver a foto";
-    } else { stop(); box.replaceChildren(img); toy.replaceWith(credit); btn.textContent = "Ver em 3D"; }
+    if (box.classList.contains("water")) return stop();
+    box.replaceChildren();
+    if (!swim(s.id, box, back)) { box.append(img); btn.replaceWith(el("p.note", "Este aparelho não mostra 3D.")); return; }
+    box.classList.add("water"); credit.replaceWith(toy); btn.textContent = "Ver a foto";
   }});
   box.append(img);
   return el("div", box, credit, canSwim(s.id) && btn);
 }
 
 function fishCard(s, tags, where) {
-  const row = (label, value) => value && el("div.row", el("span", label), value), month = i => new Date(2026, i - 1, 15).toLocaleDateString("pt-BR", {month: "long"});
+  const row = (label, value, more) => value && el("div.row", el("span", label), value, more), month = i => new Date(2026, i - 1, 15).toLocaleDateString("pt-BR", {month: "long"});
   const you = log.fish(s.id), thumb = Object.assign(el("img"), {src: `fish/${s.id}.jpg`, alt: "", loading: "lazy"});
   const card = el("details.fish", el("summary", thumb, el("div", el("b", s.name), el("span.tags", ...tags, s.prefer && el("span", PREFER[s.prefer])))), picture(s),
     you.n > 0 && el("p.yours", `Você já pegou ${you.n}${you.biggest ? `, o maior com ${you.biggest} cm` : ""}${you.bait ? `, mais com ${you.bait}` : ""}.`),
     row("Come", s.eats), row("Melhor isca", s.prefer && {natural: "Natural", artificial: "Artificial", ambas: "As duas funcionam"}[s.prefer]),
-    row("Naturais", s.natural), row("Artificiais", s.artificial), row("Como pescar", s.how),
+    row("Naturais", s.natural, baitPicks(s, "natural")), row("Artificiais", s.artificial, baitPicks(s, "artificial")), row("Como pescar", s.how),
     row("Quando", s.when && `${s.months[0] === 1 && s.months[1] === 12 ? "Ano todo" : `De ${month(s.months[0])} a ${month(s.months[1])}`}, melhor: ${s.when}`),
     row("Onde", where), el("p.note", el("i", s.sci), s.native ? "" : ". Não é nativo do RS: não solte em rios", ". ",
       ...(s.src ? ["Fonte: ", link(...s.src)] : ["Orientação geral, sem estudo local."])));
-  card.dataset.fish = s.id;
+  card.dataset.id = s.id;
   return card;
+}
+
+const takes = (s, b) => new RegExp(b.match, "i").test(s[b.kind] || "") && !banned(s.id);
+const baitPicks = (s, kind) => {
+  const list = baits.filter(b => b.kind === kind && takes(s, b));
+  return list.length > 0 && el("div.picks", ...list.map(b => Object.assign(el("button.pick", b.name), {onclick: () => openCard("baits", b.id)})));
+};
+
+/** A bait: a still picture that comes alive when the card opens. */
+function baitCard(b, fish) {
+  const still = cls => Object.assign(el("img" + cls), {src: `bait/${b.id}.webp`, alt: "", loading: "lazy"}), box = el("div.photo.water", still(""));
+  const card = el("details.fish.bait", el("summary", still(""), el("div", el("b", b.name), el("span.tags", el("span", `Para ${plural(fish.length, "peixe", "peixes")}`)))), box,
+    el("p.note", "Modelo ilustrativo, sem escala: cor e tamanho variam. Arraste para girar."),
+    el("div.row", el("span", "O que é"), b.what), el("div.row", el("span", b.kind === "natural" ? "Como iscar" : "Como trabalhar"), b.use),
+    el("div.row", el("span", "Boa para"), el("div.picks", ...fish.map(s => Object.assign(el("button.pick", s.name), {onclick: () => openCard("fish", s.id)})))),
+    el("p.note", ...(b.src ? ["Fonte: ", link(...b.src)] : ["Orientação geral, sem fonte local."])));
+  card.dataset.id = b.id;
+  card.ontoggle = () => {
+    if (!card.open) return box.querySelector("canvas") && stop();
+    box.replaceChildren();
+    if (!showBait(b.id, box, () => box.replaceChildren(still("")))) box.append(still(""));
+  };
+  return card;
+}
+
+/** Baits for the fish of the chosen kind of water. */
+function showBaits() {
+  const where = {pond: "pp", rio: "rio", mar: "mar"}[state.filter], out = [];
+  for (const [kind, title] of [["natural", "Naturais"], ["artificial", "Artificiais"]]) {
+    const list = baits.filter(b => b.kind === kind).map(b => [b, species.filter(s => (!where || s.where.includes(where)) && takes(s, b))]).filter(([, fish]) => fish.length);
+    out.push(el("h3", title), ...list.sort((a, b) => b[1].length - a[1].length).map(([b, fish]) => baitCard(b, fish)));
+  }
+  show("baits", ...out, el("p.note", "No defeso, só vale o que a regra do lugar permite. Veja a aba Regras."));
+}
+
+/** Peixes or Iscas, inside the same tab. */
+function view(name) {
+  for (const b of $("views").children) b.setAttribute("aria-pressed", b.dataset.view === name);
+  $("fish").hidden = name !== "fish"; $("baits").hidden = name !== "baits";
+}
+
+/** From a name on another card to the card of that fish or bait. */
+function openCard(name, id) {
+  tab("fish"); view(name);
+  const find = () => [...$(name).querySelectorAll(`[data-id=${id}]`)].pop();   // the open water section comes last
+  if (!find() && name === "fish") $("fish").append(el("h3", "Outro peixe"), fishCard(byId(id), [], "Não aparece perto do lugar escolhido."));
+  if (!find() && name === "baits") { const b = baits.find(x => x.id === id); $("baits").append(el("h3", "Outra isca"), baitCard(b, species.filter(s => takes(s, b)))); }
+  const c = find();
+  if (c) { c.open = true; c.scrollIntoView({block: "start"}); }
 }
 
 function showFish() {
@@ -431,6 +475,7 @@ function filter(f) {
   state.filter = f;
   for (const b of $("filters").children) b.setAttribute("aria-pressed", b.dataset.filter === f);
   if (state.pos) { showPlaces(); showFish(); }
+  showBaits();
 }
 
 function load() {
@@ -464,7 +509,7 @@ function locate() {
 
 async function start() {
   if (!HOSTED && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("photos")).catch(e => console.warn("offline copy", e));
-  [ponds, spots, waters, dams, species, rules, weather] = await Promise.all([..."ponds spots waters dams species rules".split(" ").map(f => getJSON(f + ".json")),
+  [ponds, spots, waters, dams, species, baits, rules, weather] = await Promise.all([..."ponds spots waters dams species baits rules".split(" ").map(f => getJSON(f + ".json")),
     getJSON("weather.json").catch(() => ({spots: {}, built: 0}))]);
   if (HOSTED) {
     [snapshot, geo] = await Promise.all(["snapshot.json", "geo.json"].map(f => getJSON(f)));
@@ -497,6 +542,8 @@ async function start() {
   const release = $("release").querySelector("input");
   release.checked = state.release;
   release.onchange = () => { state.release = release.checked; saved.set("release", state.release); showPlaces(); showFish(); };
+  for (const b of $("views").children) b.onclick = () => view(b.dataset.view);
+  showBaits();
   $("season").onclick = () => tab("rules");
   $("now").onclick = () => tab("weather");
   const last = saved.get("pos");

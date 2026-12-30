@@ -60,6 +60,18 @@ Pesque e pague ponds.
 
 A fish named in the `fish` field of a rule is protected: it needs no bait advice, and a pond that stocks it must list it in `sport`.
 
+## baits.json
+
+| Field | Meaning |
+|---|---|
+| `id` | Also the name of the model in `bait3d.js` and of the picture, `bait/<id>.webp` |
+| `name`, `kind` | `kind` is `natural` or `artificial` |
+| `match` | A regular expression, tried against the `natural` or `artificial` text of each fish. It decides which fish the bait is for, so nothing is listed twice |
+| `what`, `use` | What it is; how to put it on the hook or work it |
+| `src` | Source of `use`. Without it the app says it is general guidance |
+
+The sources are pages of Take Me Fishing, known from search summaries only: the site could not be opened from where this was written. Some baits named in `species.json` have no model yet: fruit, algae, squid, clam, fish eggs, pasta and the beach worm.
+
 ## waters.json
 
 Every open water the app lists: 266 rivers and streams, 66 lagoons, 31 dams and 11 stretches of beach.

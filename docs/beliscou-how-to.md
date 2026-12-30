@@ -66,6 +66,13 @@ When sources disagree, use the pond's own page, then the newest, and say so in `
 3. Add its shape and colours to `LOOK` in `app/fish3d.js`.
 4. `node test.mjs` fails until all three are there.
 
+## Add a bait
+
+1. Add it to `app/baits.json`. `match` must find the fish it is for: [baits.json](beliscou-data.md#baitsjson).
+2. Add its model to `MODEL` in `app/bait3d.js`: tubes, blobs and sheets, nose to the right, about 1.6 wide.
+3. Run `node tools/bait-pictures.mjs`, which draws every still picture again, and look at the new one.
+4. `node test.mjs` fails until all three are there.
+
 ## Check the rules again
 
 Do this at least every 120 days, and before 1 October and 1 November, when closed seasons start.

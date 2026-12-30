@@ -9,7 +9,7 @@ import {fileURLToPath} from "node:url";
 
 const {chromium, devices} = createRequire(import.meta.url)("playwright");
 const SITE = fileURLToPath(new URL("../site/", import.meta.url)), SHOTS = process.argv[2];
-const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png"};
+const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"};
 // `places`: how many must show without scrolling.
 const PHONES = [{device: "iPhone 13", places: 2}, {device: "iPhone SE (3rd gen)", places: 2, dark: true}, {device: "iPhone SE", places: 0}];
 
@@ -118,6 +118,24 @@ async function trip(browser, {device, places, dark}) {
   const pick = river.locator(".pick").first(), name = await pick.innerText();
   await pick.tap();
   await $(`details.fish[open] summary b:text-is("${name.replace(" (soltar)", "")}")`).first().waitFor();
+
+  // Baits: from a fish to its bait in 3D, and back
+  await $("details.fish[open] .pick").first().tap();
+  const bait = $("#baits details[open]");
+  await bait.locator("canvas").waitFor();
+  await page.waitForTimeout(400);
+  await fits("Bait"); await shot("bait");
+  const drawn = await bait.locator("canvas").evaluate(c => new Promise(done => requestAnimationFrame(() => { const t = document.createElement("canvas"); t.width = t.height = 60; const x = t.getContext("2d"); x.drawImage(c, 0, 0, 60, 60); done(x.getImageData(0, 0, 60, 60).data.filter((v, i) => i % 4 === 3 && v > 200).length); })));
+  assert.ok(drawn > 40, `the bait is drawn: ${drawn}`);
+  await bait.locator("summary").tap();
+  await $("canvas").waitFor({state: "detached"});   // a closed card stops the 3D
+  await $("[data-view=baits]").scrollIntoViewIfNeeded();
+  assert.ok(await $("#baits details").count() >= 10);
+  await fits("Baits"); await shot("baits");
+  await $("#baits summary").first().tap();
+  await $("#baits [open] .pick").first().tap();
+  await $("#fish details[open]").first().waitFor();
+  assert.ok(await $("#baits").isHidden() && await $("#baits canvas").count() <= 1);
 
   assert.deepEqual(errors, []);
   await context.close();

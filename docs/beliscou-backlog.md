@@ -12,20 +12,31 @@ Up: [Beliscou](beliscou.md)
 
 ## Waiting on the owner
 
-- [ ] Add the `WEATHERAPI_KEY` secret: [How to](beliscou-how-to.md#publish-on-github-pages)
 - [ ] Say which town trips usually start from, so its ponds are completed first
-- [ ] Try the app on a real phone, and check that a trip saved on one device shows on another
+- [ ] Decide on an optional login: see [Opening it to others](#opening-it-to-others)
+
+## Opening it to others
+
+Found by comparing it with Fishbrain, Fishing Points, FishVerify, Recfishwest, ANGLERS, Fishbuddy and FishRecord in December 2026. In order:
+
+- [ ] **Minimum sizes and a ruler for each fish**, from the text of the law only
+- [ ] **For beginners**: licence, first tackle, three knots, how to release a fish alive
+- [ ] **"Que peixe é este?"** by body, tail and colour. Works offline and needs no AI
+- [ ] **Own photos on catches**, kept on the phone
+- [ ] **Correct a place from its card**
+- [ ] **Optional login**, only to keep the log on more than one phone. `learn.js` can already merge two logs. It needs an account at a backend, a privacy notice and a way to delete everything
+- [ ] Other states, one at a time. Rules, waters and ponds all have to be found again for each
+
+Not wanted: a compulsory account, a feed, public fishing spots, a paid tier, a fishing score.
 
 ## Next
 
 - [ ] **Finish the ponds.** Of 63: 48 have a phone, 43 opening hours, 29 their fish, 13 something about the price, 12 a word on releasing. What is left is on nobody's page: it takes a call or a message
 - [ ] **Add ponds that were found without enough to go on:** Recanto da Tornasol (Victor Graeff, known for traíra), Pesque & Pague São José (Estrela, RS-129 km 40), Pesque Pague Barreiro (Três de Maio), Hawai Pesca Club (Eldorado do Sul), Lago da Arpia (Tainhas, black bass)
-- [ ] **Let a correction be written on the card**, beside the date the pond was last checked
 - [ ] **"Where should I go?"** Two or three suggestions for a day, with reasons: distance, rain, wind, opening days, release
-- [ ] **Own photos on catches**
 - [ ] **Real access points on rivers and dams**: ramps, bridges and public banks. No register has them; the log could collect them
 - [ ] Read INC MMA/SEAP 3/2004 (lagoa dos Patos) and 2/2004 (Mirim and Mangueira) in full, then correct those two rules
-- [ ] Name a fish from a photo, if still wanted after that
+- [ ] Models for the baits that have none: fruit, algae, squid, clam, fish eggs, pasta, beach worm
 
 ## Dates
 
@@ -34,7 +45,7 @@ Up: [Beliscou](beliscou.md)
 
 ## Known limits
 
-- Tested on simulated phones and a simulated claude.ai page, not on real ones.
+- Automatic tests run on simulated phones and a simulated claude.ai page, not on real ones.
 - 14 ponds are still placed at their town or district. Their cards say so.
 - Most hours come from Google, through a guide, and Google can be wrong. Two ponds are shown there as open 24 hours.
 - A trip started without choosing a place suggests common pond fish, even beside a river.

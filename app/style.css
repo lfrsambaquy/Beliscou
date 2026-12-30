@@ -40,9 +40,9 @@ a { color: var(--main); }
 .note, small { font-size: .88rem; color: var(--soft); }
 .old, .bad { color: var(--stop); font-weight: 600; }
 .good { color: var(--ok); font-weight: 600; }
-#filters { display: flex; gap: 6px; margin-bottom: 12px; }
-#filters button { flex: 1 1 auto; padding: 0 8px; font-size: .92rem; background: var(--card); color: var(--ink); border-color: var(--line); white-space: nowrap; }
-#filters button[aria-pressed=true] { background: var(--main); color: var(--on-main); border-color: var(--main); }
+#filters, #views { display: flex; gap: 6px; margin-bottom: 12px; }
+#filters button, #views button { flex: 1 1 auto; padding: 0 8px; font-size: .92rem; background: var(--card); color: var(--ink); border-color: var(--line); white-space: nowrap; }
+#filters button[aria-pressed=true], #views button[aria-pressed=true] { background: var(--main); color: var(--on-main); border-color: var(--main); }
 .banner { display: block; width: 100%; text-align: left; border: 0; border-radius: 8px; padding: 10px 12px; font-weight: 600; }
 .banner.stop { background: var(--stop-bg); color: var(--stop); }
 .banner.check { background: var(--check-bg); color: var(--check); }
@@ -92,6 +92,7 @@ nav button[aria-current] { color: var(--main); border-color: var(--logo-orange);
 .photo { height: 230px; border-radius: 10px; overflow: hidden; background: var(--bg); }
 .photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .photo.water { background: linear-gradient(#8fd0d6, #2f7f93 55%, #123f52); }
+.bait > summary img { object-fit: contain; background: linear-gradient(#8fd0d6, #2f7f93); }
 .photo canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
 .photo + .note { margin-bottom: 10px; }
 .photo ~ button { margin-bottom: 14px; }

@@ -5,6 +5,7 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 ## 2026-12-30
 
 ### Added
+- 25 baits in 3D, 13 natural and 12 artificial, with how to hook or work each one. Tap a bait on a fish card, or open "Iscas" in the Peixes tab.
 - Documentation in `docs/`, this file, and a check that its links work.
 - `tests/phone.mjs`, a trip on three phone sizes; `artifact/geo.py`, which draws the built-in map; `brand/`, the logo and icon sources.
 - Places, fish, weather, sea and rivers, moon, rules, photos, the 3D toy and the trip log.

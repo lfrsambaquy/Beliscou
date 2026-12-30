@@ -30,6 +30,8 @@ Newest at the bottom of each group. To reverse one, add a line saying what chang
 
 **The 3D fish is a toy.** It says so on screen. The photo is what helps to tell a fish.
 
+**Baits in 3D are illustrations.** Real ones vary in colour and size, and the card says so. They are there so a beginner can recognise a lure in a shop, and see how it moves in the water.
+
 ## Technical
 
 **No Google Maps key.** Google asks for billing details. OpenStreetMap draws the map, and buttons open Google Maps for reviews and directions, which needs no key.

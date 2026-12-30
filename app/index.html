@@ -41,7 +41,11 @@
       <button id="find">Procurar mais lugares no mapa aberto</button>
       <p id="found" class="note" role="status"></p>
     </div>
-    <div data-page="fish" hidden><div id="fish"></div></div>
+    <div data-page="fish" hidden>
+      <div id="views" role="group" aria-label="Peixes ou iscas"><button data-view="fish" aria-pressed="true">Peixes</button><button data-view="baits" aria-pressed="false">Iscas</button></div>
+      <div id="fish"></div>
+      <div id="baits" hidden></div>
+    </div>
     <div data-page="log" id="log" hidden></div>
     <div data-page="weather" hidden>
       <section class="card"><h2>Tempo</h2><div id="weather"></div></section>

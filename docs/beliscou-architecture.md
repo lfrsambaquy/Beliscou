@@ -19,10 +19,14 @@ flowchart LR
   app --> log[log.js]
   app --> map[map.js]
   app --> fish3d[fish3d.js]
+  app --> bait3d[bait3d.js]
+  bait3d --> fish3d
+  fish3d --> stage3d[stage3d.js]
+  bait3d --> stage3d
   app -. "claude.ai only" .-> cloud[cloud.js]
   log --> learn[learn.js]
   log --> lib
-  data[(ponds, waters, dams, species, spots, rules)] --> app
+  data[(ponds, waters, dams, species, baits, spots, rules)] --> app
   build[build.py] --> weather[(weather.json)] --> app
 ```
 
@@ -36,11 +40,14 @@ flowchart LR
 | `app/lib.js` | Distances, seasons, active rules, moon, tides, point in polygon. Pure functions |
 | `app/cloud.js` | Sends and receives trips through the viewer's Claude account |
 | `app/map.js` | Leaflet map: OpenStreetMap tiles, or the built-in map when `geo` is given |
-| `app/fish3d.js` | The swimming toy fish, plain WebGL. One canvas serves every card |
+| `app/stage3d.js` | The one WebGL canvas every 3D card shares: camera, touch, loop |
+| `app/fish3d.js` | The swimming toy fish: shapes, colours and shaders |
+| `app/bait3d.js` | The 24 bait models; the live fish borrows the lambari of `fish3d.js` |
 | `app/sw.js` | Offline copy, GitHub Pages only |
 | `build.py` | Builds `site/` |
 | `artifact/snapshot.py` | Forecasts, water and fish records for the artifact build |
 | `artifact/geo.py` | Draws `artifact/geo.json`, the built-in map |
+| `tools/bait-pictures.mjs` | Draws the still pictures in `app/bait/` from the models |
 | `brand/render.mjs` | Draws the icons from the SVG files |
 
 `lib.js` and `learn.js` never touch the page or the network, so `test.mjs` can test them in Node. Keep it that way.

@@ -47,7 +47,7 @@ def hosted(spots):
         (OUT / name).unlink()
     page = (OUT / "index.html").read_text().replace('<link rel="manifest" href="manifest.json">\n', "").replace('<meta name="robots" content="noindex">\n', "")
     about = ("Fishing guide in Portuguese for Rio Grande do Sul, Brazil. Pick a town or tap the map to see pay-to-fish ponds, rivers and sea spots, which ponds let you release fish, "
-             "the fish with photos, baits and a 3D toy, saved forecast, moon, closed seasons, and a private trip log that learns what works. Also: fishing app, pesque e pague, diário de pesca.")
+             "the fish with photos, baits in 3D, saved forecast, moon, closed seasons, and a private trip log that learns what works. Also: fishing app, pesque e pague, diário de pesca.")
     page = page.replace("</title>\n", f'</title>\n<meta name="claude:search" content="{about}">\n<meta name="hosted">\n', 1)
     assert 'name="hosted"' in page and "manifest" not in page
     (OUT / "index.html").write_text(page)
