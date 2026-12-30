@@ -1,0 +1,91 @@
+---
+title: "Beliscou: how to"
+aliases: [Beliscou how-to]
+tags: [project/beliscou, type/how-to]
+created: 2026-12-30
+updated: 2026-12-30
+---
+
+# How to
+
+Up: [Beliscou](beliscou.md)
+
+Commands run from the root of the repository.
+
+## Test
+
+```sh
+node test.mjs                     # seconds; GitHub runs it on every push
+
+npm install --no-save playwright  # once
+npx playwright install chromium   # once
+python3 build.py --sample
+node tests/phone.mjs shots        # three phone sizes; saves pictures in shots/
+```
+
+`tests/phone.mjs` blocks every outside service, so it also shows that the app works without them. It works on an `--artifact` build too.
+
+## Publish on GitHub Pages
+
+Once, in the repository settings:
+
+- [ ] Make the repository public. Pages on a private one needs a paid plan.
+- [ ] Settings > Pages > Source: **GitHub Actions**.
+- [ ] Optional: Settings > Secrets and variables > Actions, add `WEATHERAPI_KEY`.
+
+After that, every push to `main` and the hourly run publish it at `https://<owner>.github.io/pesca-rs/`.
+
+> [!NOTE]
+> GitHub turns off scheduled runs in a public repository after 60 days without activity. The app keeps working, because phones then ask Open-Meteo. Turn the workflow on again in the Actions tab.
+
+## Publish on claude.ai
+
+Ask Claude Code, in a session with this repository: *"Refresh the Beliscou artifact."* The steps are:
+
+1. `python3 build.py --artifact`. It must print 46 forecasts, 46 waters and 46 fish lists; fewer means a service failed.
+2. Find the artifact by its title, Beliscou, and read its current version.
+3. Publish the files of `site/` over that version. Files that did not change can be left out.
+4. Check that it still has the capabilities `db`, `user`, `downloads` and `ui`. Without them there is no log in the account and no backup file.
+
+The forecast covers the build day and the seven after it.
+
+## Add or correct a pond
+
+1. Edit `app/ponds.json`. Fields: [Data files](beliscou-data.md#pondsjson).
+2. Add the source to `src`. For what you learned by phone or on a visit, name it so: `["Ligação em 05/01/2027", "<address of the pond's page>"]`.
+3. `node test.mjs`
+
+## Add a fish
+
+1. Add it to `app/species.json`, with its GBIF key from `https://api.gbif.org/v1/species/match?name=<scientific name>`.
+2. Put a photo in `app/fish/<id>.jpg`, about 500 pixels wide, under a CC0, CC BY or CC BY-NC licence (the SA forms too). Record the author, licence and photo id.
+3. Add its shape and colours to `LOOK` in `app/fish3d.js`.
+4. `node test.mjs` fails until all three are there.
+
+## Check the rules again
+
+Do this at least every 120 days, and before 1 October and 1 November, when closed seasons start.
+
+1. Go through each rule and its sources, and look for new ones from IBAMA, SEMA and the Patram.
+2. Correct `app/rules.json`. Remove `disputed` only when the text of the law settles it.
+3. Only then change `checked`.
+
+## Add a module or another file
+
+Add it to `FILES` in `app/sw.js`, or it is missing offline, and to the table in [Architecture](beliscou-architecture.md#modules). If the artifact does not need it, remove it in `hosted()` in `build.py`.
+
+## Add something to a trip
+
+1. Save it in `app/log.js`.
+2. Let it through `clean()` in `app/learn.js`, with a value for old trips that lack it.
+3. Test an old backup in `test.mjs`.
+
+## Change the logo, icon or colours
+
+- Icon: edit the files in `brand/`, then `node brand/render.mjs`. Phones keep the old icon until the app is removed and added again.
+- Wordmark: `brand/wordmark.svg` is the source. Copy it into `#brand` in `app/index.html` with `class="logo"` and without `color`.
+- Colours: the top of `app/style.css`, plus `app/map.js`, `app/manifest.json` and the `theme-color` lines of `app/index.html`. See [Design](beliscou-design.md#colours).
+
+## Change the built-in map
+
+`pip install shapely`, edit `artifact/geo.py`, then `python3 artifact/geo.py`. It downloads the borders again.

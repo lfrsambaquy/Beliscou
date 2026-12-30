@@ -88,7 +88,7 @@ function showWeather({w, where, source, built, sample: madeUp}) {
     rows.push(el("tr", el("th", hhmm(w.t[k] * 1000)), el("td", Math.round(w.temp[k]) + "°"), el("td", `${w.pop[k] ?? 0}%`),
       el("td", `${Math.round(w.wind[k])} ${compass(w.dir[k])}`), el("td", Math.round(w.hpa[k]))));
   const sample = madeUp ? "TEMPO DE EXEMPLO, não é real. " : "";
-  show("now", el("b", `${sample}${Math.round(w.temp[i])}°C, vento ${Math.round(w.wind[i])} ${compass(w.dir[i])}`), el("span", rain < .1 ? "Sem chuva em 6 h" : `Chuva em 6 h: ${num(rain, 1)} mm`));
+  show("now", el("b", `${madeUp ? "EXEMPLO: " : ""}${Math.round(w.temp[i])}°C, vento ${Math.round(w.wind[i])} ${compass(w.dir[i])}`), el("span", rain < .1 ? "Sem chuva em 6 h" : `Chuva em 6 h: ${num(rain, 1)} mm`));
   show("weather",
     el("div.tiles", tile("Ar", Math.round(w.temp[i]) + "°C", `Nuvens ${w.cloud[i]}%`),
       tile("Vento", `${Math.round(w.wind[i])} km/h`, `${compass(w.dir[i])}, rajadas ${Math.round(w.gust[i])}`),

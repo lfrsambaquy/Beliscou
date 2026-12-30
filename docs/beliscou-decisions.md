@@ -1,0 +1,45 @@
+---
+title: "Beliscou: decisions"
+aliases: [Beliscou decisions]
+tags: [project/beliscou, type/decision]
+created: 2026-12-30
+updated: 2026-12-30
+---
+
+# Decisions
+
+Up: [Beliscou](beliscou.md)
+
+Newest at the bottom of each group. To reverse one, add a line saying what changed and when; do not delete it.
+
+## Product
+
+**Ponds and open water count the same.** Asked for at the start. No tab or filter puts one first.
+
+**Releasing fish matters.** Fish are not taken home, so there is a filter for ponds that allow release. It needs a source: many ponds charge for every fish caught.
+
+**No fishing score.** Rivals show one from the moon and weather. A [2023 study](https://link.springer.com/article/10.1007/s42452-023-05379-8) found that popular solunar tables did not predict trout catches, and air temperature did better. [Another](https://pmc.ncbi.nlm.nih.gov/articles/PMC4037224/) found about 5% more muskellunge near the full and new moon. So the moon is shown as information, and your own trips decide what works.
+
+**The log must admit it does not know.** With few trips, luck looks like a pattern. The log compares with shuffled trips and says when something may be chance. See [How it learns](beliscou-architecture.md#how-it-learns).
+
+**No social feed.** It is for one person, and shared catches give away places.
+
+**The 3D fish is a toy.** It says so on screen. The photo is what helps to tell a fish.
+
+## Technical
+
+**No Google Maps key.** Google asks for billing details. OpenStreetMap draws the map, and buttons open Google Maps for reviews and directions, which needs no key.
+
+**Separate from the Kindle dashboard.** Its own repository, with nothing shared.
+
+**No framework.** One person, a few screens. There is nothing to update to keep it working.
+
+**The WeatherAPI key is optional and never in the page.** Anything in a page can be read. The build uses the key and publishes only forecasts; without it the phone asks Open-Meteo, which needs none.
+
+**A second build for claude.ai.** Artifacts may not call other sites, so that build carries its data with it. The cost: forecasts run out after about a week.
+
+## Names
+
+**Beliscou.** It is what is said when the float moves. *Hookin'* was refused: slang for prostitution, English on a Portuguese app, and close to Hooking, Hooksy and HookUp Fishing. *Fisgou* was taken. A search found no app called Beliscou, only a tackle shop in Mato Grosso and a video channel with a similar name. The trademark was not checked: do that before any public launch.
+
+**`pesca-rs` stays inside.** The first name remains in the repository, in the prefix of saved data and in the id of backup files. Changing the last two would lose trips.

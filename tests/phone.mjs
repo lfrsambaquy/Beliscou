@@ -1,0 +1,120 @@
+// A whole fishing trip on three phone sizes, against the built site/. Needs Playwright (docs/beliscou-how-to.md).
+//   python3 build.py --sample && node tests/phone.mjs [folder for screenshots]
+import assert from "node:assert/strict";
+import {createReadStream, existsSync, mkdirSync} from "node:fs";
+import {createServer} from "node:http";
+import {createRequire} from "node:module";
+import {extname, join} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const {chromium, devices} = createRequire(import.meta.url)("playwright");
+const SITE = fileURLToPath(new URL("../site/", import.meta.url)), SHOTS = process.argv[2];
+const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png"};
+// `places`: how many must show without scrolling.
+const PHONES = [{device: "iPhone 13", places: 2}, {device: "iPhone SE (3rd gen)", places: 2, dark: true}, {device: "iPhone SE", places: 0}];
+
+assert.ok(existsSync(join(SITE, "index.html")), "build first: python3 build.py --sample");
+if (SHOTS) mkdirSync(SHOTS, {recursive: true});
+const server = createServer((request, response) => {
+  const path = new URL(request.url, "http://x").pathname, file = join(SITE, path === "/" ? "index.html" : path);
+  if (!file.startsWith(SITE) || !existsSync(file)) return response.writeHead(404).end();
+  response.writeHead(200, {"content-type": TYPES[extname(file)] || "text/plain"});
+  createReadStream(file).pipe(response);
+});
+await new Promise(ready => server.listen(0, "127.0.0.1", ready));
+const HOME = `http://127.0.0.1:${server.address().port}/`;
+
+async function trip(browser, {device, places, dark}) {
+  const context = await browser.newContext({...devices[device], defaultBrowserType: undefined, deviceScaleFactor: 1, colorScheme: dark ? "dark" : "light", serviceWorkers: "block"});
+  await context.route(url => !url.href.startsWith(HOME), route => route.abort());   // no outside service: the app must cope
+  const page = await context.newPage(), errors = [], $ = selector => page.locator(selector);
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", e => errors.push(e.message));
+
+  const shot = name => SHOTS && page.screenshot({path: join(SHOTS, `${device.replace(/\W+/g, "-")}-${name}.png`)});
+  const tabsTop = () => page.evaluate(() => document.querySelector("nav").getBoundingClientRect().top);
+  /** Nothing sticks out sideways. Text inside a closed card does not count. */
+  const fits = async where => {
+    const out = await page.evaluate(() => [...document.querySelectorAll("#brand *, header *, main *, nav *")]
+      .filter(e => e.getClientRects().length && !e.closest(".leaflet-container, .sr, datalist, option, details:not([open]) > :not(summary)"))
+      .filter(e => e.getBoundingClientRect().right > screen.width + .5).map(e => e.outerHTML.slice(0, 80)));
+    assert.deepEqual(out, [], `${where} sticks out`);
+  };
+  /** Taps only what can be reached without scrolling. */
+  const reach = async target => {
+    const box = await target.boundingBox();
+    assert.ok(box.y + box.height <= await tabsTop() + .5, `out of reach: ${await target.innerText()}`);
+    await target.tap();
+  };
+  const trips = () => page.evaluate(() => JSON.parse(localStorage["pesca:trips"]).v);
+
+  // Places
+  await page.goto(HOME);
+  await $("#town option").nth(10).waitFor({state: "attached"});
+  assert.ok(await $("#brand .logo").isVisible(), "the logo shows");
+  await $("#town").selectOption("Caxias do Sul");
+  await $("#list summary").first().waitFor();
+  await page.waitForTimeout(500);
+  await fits("Places"); await shot("places");
+  const top = await tabsTop(), seen = await $("#list summary").evaluateAll((all, y) => all.filter(e => e.getBoundingClientRect().bottom <= y).length, top);
+  assert.ok(seen >= places, `${seen} places without scrolling, expected ${places}`);
+
+  // Three taps for the first fish: photo, bait, save. The bait is remembered for the next one.
+  await $("#list .pond summary").first().tap();
+  await $("#list [open] button:text-is('Pescar aqui')").tap();
+  await reach($(".tap").first());
+  assert.ok(await $(".saverow .big").isDisabled(), "a bait is needed first");
+  await fits("Catch"); await shot("catch");
+  await reach($(".chip:text-is('Milho')"));
+  await reach($(".saverow .big"));
+  await reach($(".tap").first());
+  await reach($(".step").last());
+  await reach($(".saverow .big"));
+  let [now] = await trips();
+  assert.deepEqual(now.catches.map(c => [c.n, c.bait, c.kind, c.kept]), [[1, "Milho", "natural", false], [2, "Milho", "natural", false]]);
+
+  // Correct the last one, then a fish and a bait that are on no list
+  await $("button:text-is('Corrigir')").first().tap();
+  await $(".panel input[type=number]").fill("31");
+  await $(".saverow .big").tap();
+  await $(".grid select").selectOption("outro");
+  await $(".chip:text-is('Outra')").tap();
+  await $(".panel input[type=text]").fill("Isca do vô");
+  await $(".panel label:has-text('artificial')").tap();
+  await $(".saverow .big").tap();
+  [now] = await trips();
+  assert.equal(now.catches[1].cm, 31);
+  assert.deepEqual([now.catches[2].fish, now.catches[2].bait, now.catches[2].kind, now.natural, now.artificial], ["outro", "Isca do vô", "artificial", true, true]);
+
+  // Opening the app again goes straight to the trip; then it ends
+  await page.evaluate(() => { const saved = JSON.parse(localStorage["pesca:trips"]); saved.v[0].start -= 36e5; localStorage["pesca:trips"] = JSON.stringify(saved); });
+  await page.reload();
+  await $("nav .live").waitFor();
+  assert.equal(await $("nav [aria-current]").innerText(), "Diário");
+  await fits("Trip"); await shot("trip");
+  await $("button:text-is('Terminar pescaria')").tap();
+  await $("nav .live").waitFor({state: "detached"});
+
+  // A past trip
+  await $("button:text-is('Anotar uma passada')").tap();
+  await $(".tap").first().tap();
+  await $(".chip").first().tap();
+  await $(".saverow .big").tap();
+  await $("button:text-is('Guardar pescaria')").tap();
+  const all = await trips();
+  assert.ok(all.length === 2 && all.every(t => t.end && !t.draft));
+
+  for (const name of ["fish", "weather", "rules", "where"]) {
+    await $(`[data-tab=${name}]`).tap();
+    await fits(name); await shot(name);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+  return `${device}: ok, ${seen} places without scrolling`;
+}
+
+const browser = await chromium.launch();
+const results = await Promise.allSettled(PHONES.map(phone => trip(browser, phone)));
+await browser.close(); server.close();
+results.forEach((r, i) => console.log(r.value || `${PHONES[i].device}: ${r.reason.stack}`));
+process.exitCode = results.every(r => r.status === "fulfilled") ? 0 : 1;

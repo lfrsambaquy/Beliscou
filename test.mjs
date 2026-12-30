@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {existsSync, readFileSync} from "node:fs";
+import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {canSwim, ids as models} from "./app/fish3d.js";
 import {clean, merge, mine, patterns, sync} from "./app/learn.js";
 import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, samePond, sky, turns} from "./app/lib.js";
@@ -118,4 +118,14 @@ const geo = JSON.parse(readFileSync(new URL("./artifact/geo.json", import.meta.u
 for (const s of spots) assert.ok(!inside(geo.near, s), `${s.town} is outside the state on the map`);
 assert.ok(inside(geo.state, at("Santa Maria")) && !inside(geo.near, at("Porto Alegre")) && !inside(geo.state, {lat: -31.2, lng: -51.2}), "the lagoon is water");
 assert.ok(inside(geo.near, {lat: -27.6, lng: -50.3}) && inside(geo.near, {lat: -32.5, lng: -56}));
+
+// The documentation: links reach a file and a heading, and every module is described
+const doc = path => readFileSync(new URL(path, import.meta.url), "utf8"), docs = ["README.md", "CHANGELOG.md", ...readdirSync(new URL("./docs/", import.meta.url)).map(f => `docs/${f}`)];
+const anchors = text => [...text.matchAll(/^#+ (.+)$/gm)].map(m => m[1].toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-"));
+for (const file of docs) for (const [, target] of doc(file).matchAll(/\]\((?!https?:)([^)]+)\)/g)) {
+  const [path, heading] = target.split("#"), url = new URL(path || file.split("/").pop(), new URL(file, import.meta.url));
+  assert.ok(existsSync(url), `${file}: ${target} does not exist`);
+  assert.ok(!heading || anchors(readFileSync(url, "utf8")).includes(heading), `${file}: no heading for ${target}`);
+}
+for (const f of readdirSync(new URL("./app/", import.meta.url)).filter(f => f.endsWith(".js"))) assert.ok(doc("docs/beliscou-architecture.md").includes(`app/${f}`), `${f} is not in the architecture note`);
 console.log("ok");
