@@ -38,6 +38,7 @@ Not wanted: a compulsory account, a feed, public fishing spots, a paid tier, a f
 - [ ] Find a study on whether the jundiá and the catfish have toxin, and advice on holding carpa, corvina and pampo from an authority
 - [ ] More knots: FG (braid to leader), chicote with side lines (dropper loop), Rapala
 - [ ] Links to good knot videos, chosen by the owner, one per knot
+- [ ] Have a local angler check "Como trabalhar": the guides are American and about black bass, not traíra or dourado. The bead or EVA has no source at all
 - [ ] Models for the baits that have none: fruit, algae, squid, clam, fish eggs, pasta, beach worm
 
 ## Dates

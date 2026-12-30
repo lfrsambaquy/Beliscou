@@ -75,6 +75,10 @@ Every fish needs `looks` and `tell` for "Que peixe é?", and a `min` if the law 
 3. Run `node tools/bait-pictures.mjs`, which draws every still picture again, and look at the new one.
 4. `node test.mjs` fails until all three are there.
 
+## Change how a bait is worked
+
+Every artificial bait needs an entry in `WORK`, in `app/work.js`; `node test.mjs` says if one is missing. `moves` has a list for each text in `say`. A move is made with `reel`, `flick`, `lift`, `sink` or `rest`: seconds, distance, and the depth it ends at, from 0 (surface) to -1 (bottom). `nose` is where the line is tied on the model.
+
 ## Add a knot
 
 1. Add it to `KNOTS` in `app/knots.js`. Give the line's loose path as `loose`, in parts; `grow` says how many parts show after each step, and `poses` holds the same parts once tight.

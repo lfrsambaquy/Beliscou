@@ -9,6 +9,8 @@ import {askFish} from "./identify.js";
 import {showKnots} from "./knot3d.js";
 import {openMap} from "./map.js";
 import {stop} from "./stage3d.js";
+import {WORK} from "./work.js";
+import {workPlayer} from "./work3d.js";
 
 const $ = id => document.getElementById(id), DAY = 864e5, RECHECK_DAYS = 120;
 const saved = {
@@ -394,17 +396,25 @@ const baitPicks = (s, kind) => {
 /** A bait: a still picture that comes alive when the card opens. */
 function baitCard(b, fish) {
   const still = cls => Object.assign(el("img" + cls), {src: `bait/${b.id}.webp`, alt: "", loading: "lazy"}), box = el("div.photo.water", still(""));
-  const card = el("details.fish.bait", el("summary", still(""), el("div", el("b", b.name), el("span.tags", el("span", `Para ${plural(fish.length, "peixe", "peixes")}`)))), box,
-    el("p.note", "Modelo ilustrativo, sem escala: cor e tamanho variam. Arraste para girar."),
+  const water = WORK[b.id] && workPlayer(b.id, {el, link, still: () => still("")}), look = el("div", box, el("p.note", "Modelo ilustrativo, sem escala: cor e tamanho variam. Arraste para girar.")), tabs = el("div.seg");
+  const card = el("details.fish.bait", el("summary", still(""), el("div", el("b", b.name), el("span.tags", el("span", `Para ${plural(fish.length, "peixe", "peixes")}`)))), water ? tabs : "", look, water ? water.root : "",
     el("div.row", el("span", "O que é"), b.what), el("div.row", el("span", b.kind === "natural" ? "Como iscar" : "Como trabalhar"), b.use),
     el("div.row", el("span", "Boa para"), el("div.picks", ...fish.map(s => Object.assign(el("button.pick", s.name), {onclick: () => openCard("fish", s.id)})))),
     el("p.note", ...(b.src ? ["Fonte: ", link(...b.src)] : ["Orientação geral, sem fonte local."])));
   card.dataset.id = b.id;
   card.ontoggle = () => {
-    if (!card.open) return box.querySelector("canvas") && stop();
+    if (!card.open) return card.querySelector("canvas") && stop();
+    turn(false);
+  };
+  /** The model by itself, or the bait being worked in the water. */
+  const turn = working => {
+    [...tabs.children].forEach((x, i) => x.setAttribute("aria-pressed", !!i === working));
+    look.hidden = working; if (water) water.root.hidden = !working;
+    if (working) return water.open();
     box.replaceChildren();
     if (!showBait(b.id, box, () => box.replaceChildren(still("")))) box.append(still(""));
   };
+  tabs.append(...["Ver a isca", "Como trabalhar"].map((label, i) => Object.assign(el("button", label), {type: "button", onclick: () => turn(!!i)})));
   return card;
 }
 

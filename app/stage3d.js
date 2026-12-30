@@ -28,6 +28,7 @@ function program({vert, frag}) {
     gl.attachShader(prog, s);
   }
   gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return null; }
   const ready = {prog, at: name => found[name] ||= gl.getUniformLocation(prog, name)};
   programs.set(vert, ready);
   return ready;
@@ -45,13 +46,14 @@ function frame(time) {
   const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (toy.view) { yaw = Math.max(-toy.view.wide, Math.min(toy.view.wide, yaw)); pitch = Math.max(-.02, Math.min(.4, pitch)); }
   const cy = Math.cos(yaw), sy = Math.sin(yaw), tip = pitch + (toy.flat ? .55 : 0), cx = Math.cos(tip), sx = Math.sin(tip);
   // Rows of R = Rx(pitch) * Ry(yaw); a flatfish first lies on its side.
   let R = [[cy, 0, sy], [sx * sy, cx, -sx * cy], [-cx * sy, sx, cx * cy]];
   if (toy.flat) R = R.map(([a, b, c]) => [a, -c, b]);
   gl.uniformMatrix3fv(at("turn"), false, [0, 1, 2].flatMap(c => R.map(r => r[c])));
-  const far = 3.1 - dash * .5, f = 3.6 * (toy.zoom || 1) * Math.min(1, w / h / 1.4), bob = calm || toy.still ? 0 : Math.sin(clock * .25) * .03;
-  gl.uniformMatrix4fv(at("view"), false, [f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, -1.2, -1, 0, bob * f, far * 1.2 - 1, far]);
+  const near = toy.view ? 1.05 : 1.2, far = 3.1 - dash * .5, f = 3.6 * (toy.zoom || 1) * Math.min(1, w / h / 1.4), bob = calm || toy.still ? 0 : Math.sin(clock * .25) * .03;
+  gl.uniformMatrix4fv(at("view"), false, [f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, -near, -1, 0, bob * f, far * near - (toy.view ? .5 : 1), far]);
   gl.uniform1f(at("t"), clock);
   toy.move(gl, at, dash);
   gl.drawElements(gl.TRIANGLES, toy.mesh.idx.length, gl.UNSIGNED_SHORT, 0);
@@ -62,6 +64,7 @@ export function stop() { const gone = now?.gone; now = null; canvas?.remove(); g
 
 /** Plays a toy in `box`; `gone` is called when it leaves, because another took its place or stop() was called. Returns false without WebGL.
     `still` toys do not turn or bob by themselves; their move() may fill the buffer again.
+    `view` starts the camera at an angle and keeps it within `wide` of the front, for a scene that has a back.
     A toy: vert and frag shaders, mesh {v, idx}, zoom, the names of its attributes (3 numbers each), set() once and move() each frame. */
 export function play(box, toy, gone) {
   stop();
@@ -70,11 +73,11 @@ export function play(box, toy, gone) {
   if (!p) return false;
   gl.useProgram(p.prog);
   gl.bufferData(gl.ARRAY_BUFFER, toy.mesh.v, gl.STATIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, toy.mesh.idx, gl.STATIC_DRAW);
-  for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+  for (let i = 0; i < 5; i++) gl.disableVertexAttribArray(i);
   toy.parts.forEach((name, i) => { const l = gl.getAttribLocation(p.prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, toy.parts.length * 12, i * 12); });
   toy.set(gl, p.at);
   now = {toy, at: p.at, gone};
-  yaw = toy.still ? -.3 : .5; pitch = toy.still ? .2 : .12; spin = 0; dash = .6;
+  yaw = toy.view?.yaw ?? (toy.still ? -.3 : .5); pitch = toy.view?.pitch ?? (toy.still ? .2 : .12); spin = 0; dash = .6;
   box.append(canvas);
   if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(frame); }
   return true;

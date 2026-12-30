@@ -20,6 +20,11 @@ flowchart LR
   app --> map[map.js]
   app --> fish3d[fish3d.js]
   app --> bait3d[bait3d.js]
+  app --> work3d[work3d.js]
+  app --> work
+  work3d --> work[work.js]
+  work3d --> bait3d
+  work3d --> stage3d
   app --> guide[guide.js]
   guide --> care[care.js]
   app --> care
@@ -63,6 +68,8 @@ flowchart LR
 | `app/knots.js` | Nine knots as curves in space: `strands(knot, t)` gives the lines at any moment, `draw()` an SVG of a step |
 | `app/knot3d.js` | A knot tying itself in 3D, with its step buttons, and the "Nós" page |
 | `app/identify.js` | "Que peixe é?": the questions, `rank()` and its page |
+| `app/work.js` | How each artificial bait is worked: moves, texts, and `film()`, which gives its place at any second. No drawing |
+| `app/work3d.js` | The water from the side: bait, rod, line, path and fish, with the step buttons |
 | `app/bait3d.js` | The 24 bait models; the live fish borrows the lambari of `fish3d.js` |
 | `app/sw.js` | Offline copy, GitHub Pages only |
 | `build.py` | Builds `site/` |

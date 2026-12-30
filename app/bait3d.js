@@ -26,7 +26,7 @@ const less = (a, b) => a.map((x, i) => x - b[i]), unit = a => { const l = Math.h
 const STEEL = rgb("#9aa2a6"), DARK = rgb("#17191a"), RED = rgb("#c8281e"), WHITE = rgb("#f4f1e6"), GOLD = rgb("#d8a83a"), LEAD = rgb("#70767a");
 
 /** What the models are made of. Every shape takes {shine, sway, spin}; sway may be a function of the position along it. */
-function kit() {
+export function kit() {
   const v = [], idx = [], num = (x, a) => typeof x === "function" ? x(a) : x || 0;
   /** at(a, b) is the point and ink(a, b) the colour, for a and b from 0 to 1. */
   const patch = (na, nb, at, ink, {shine = .25, sway = 0, spin = 0} = {}) => {
@@ -82,7 +82,7 @@ function curl(x, y, length, from, turn) {
   return a => { const k = min(N - 1e-6, max(0, a * N)), i = Math.floor(k); return mix(pts[i], pts[i + 1], k - i); };
 }
 
-const MODEL = {
+export const MODEL = {
   minhoca(k) {
     const pale = rgb("#d99a86"), body = rgb("#a55a4a"), dark = rgb("#6f3a34"), path = a => [.72 - 1.42 * a, .15 * sin(a * 8.5 + .4), .1 * sin(a * 6)];
     k.tube(path, a => .058 * sqrt(max(0, min(1, a * 10, (1 - a) * 7))) * (1 + .045 * sin(a * 260) + (abs(a - .27) < .05 ? .16 : 0)),
@@ -277,7 +277,7 @@ function build(id) {
   return {v: new Float32Array(k.v), idx: new Uint16Array(k.idx)};
 }
 
-const ROLL = {colher: .9, crankbait: .28, minnow: .3, jig: .5, popper: .12, sapo: .05}, AXIS = {spinnerbait: .27};
+export const ROLL = {colher: .9, crankbait: .28, minnow: .3, jig: .5, popper: .12, sapo: .05}, AXIS = {spinnerbait: .27};
 export const ids = ["lambari", ...Object.keys(MODEL)];   // the small live fish is the one from fish3d.js
 /** For the tests: every index must fit in 16 bits and every number must be finite. */
 export const size = id => { const m = build(id); return {points: m.v.length / 12, whole: m.v.every(Number.isFinite), reach: m.v.reduce((r, x, i) => i % 12 < 3 ? max(r, abs(x)) : r, 0)}; };

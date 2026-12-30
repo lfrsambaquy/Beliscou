@@ -94,6 +94,19 @@ for (const b of baits) {
   const m = size(b.id);
   assert.ok(m.whole && m.points < 65536 && m.reach > .5 && m.reach < 1, `${b.id}: model`);
 }
+// Working a bait: every artificial one has its film, which stays in the water, never jumps and says something at each step
+const {WORK, film} = await import("./app/work.js"), {size: sceneSize} = await import("./app/work3d.js");
+assert.deepEqual(Object.keys(WORK).sort(), baits.filter(b => b.kind === "artificial").map(b => b.id).sort());
+for (const [id, w] of Object.entries(WORK)) {
+  const f = film(w), m = sceneSize(id);
+  assert.ok(m.whole && m.points < 65536, `${id}: scene`);
+  assert.ok(w.say.length === w.moves.length && w.say.every(s => s.length < 150) && f.long < 25 && (!w.src || /^https:/.test(w.src[1])), `${id}: steps`);
+  assert.ok(w.moves.flat().some(m => m.fish), `${id}: no fish comes`);
+  f.rows.forEach((r, i) => { const b = f.rows[i - 1]; assert.ok(Object.values(r).every(x => typeof x !== "number" || Number.isFinite(x)) && r.y >= -1 && (r.air || r.y <= 0) && (!b || Math.hypot(r.x - b.x, r.y - b.y) < .06), `${id} at ${i / 60}`); });
+}
+const depth = (id, step) => { const f = film(WORK[id]), y = f.rows.slice(f.ends[step - 1] * 60 + 60, f.ends[step] * 60).map(r => r.y); return [Math.min(...y), Math.max(...y)]; };
+assert.ok(depth("popper", 2)[0] === 0 && depth("sapo", 2)[0] === 0, "these two stay on the surface");
+assert.ok(depth("shad", 2)[1] < -.7 && depth("silicone", 2)[0] < -.9, "and these work the bottom");
 const for_ = id => fishFor(baits.find(b => b.id === id));
 assert.ok(for_("racao").includes("pacu") && !for_("racao").includes("pintado"), "coração is not ração");
 assert.ok(!for_("lambari").includes("tambica") && for_("lambari").includes("traira"), "a piece of lambari is not a live fish");

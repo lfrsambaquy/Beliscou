@@ -216,6 +216,24 @@ async function trip(browser, {device, places, dark}) {
   await $("#fish details[open]").first().waitFor();
   assert.ok(await $("#baits").isHidden() && await $("#baits canvas").count() <= 1);
 
+  // An artificial bait is worked in the water, step by step; the model comes back, and only one canvas exists
+  await $("[data-view=baits]").tap();
+  const popper = $("#baits [data-id=popper]").first();
+  await popper.locator("summary").tap();
+  await popper.locator("button:text-is('Como trabalhar')").tap();
+  await popper.locator(".scene canvas").waitFor();
+  assert.match(await popper.locator(".say").innerText(), /^1 de 4/);
+  await popper.locator("button:text-is('Próximo passo')").tap();
+  await popper.locator(".hands .on:text-is('Vara')").waitFor();
+  await popper.locator(".hands .on:text-is('Esperar')").waitFor();
+  await popper.locator(".scene").scrollIntoViewIfNeeded();
+  await fits("Working a bait"); await shot("work");
+  await popper.locator(".player input").fill("12");
+  assert.match(await popper.locator(".say").innerText(), /^4 de 4/);
+  await popper.locator("button:text-is('Ver a isca')").tap();
+  assert.ok(await popper.locator(".player").isHidden() && await $("canvas").count() === 1);
+  await popper.locator("summary").tap();
+
   // A knot ties itself, waits for the next step, and can be dragged along
   await $("[data-view=knots]").tap();
   await $("#knots summary").nth(1).tap();

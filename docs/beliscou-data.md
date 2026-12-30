@@ -75,7 +75,9 @@ A fish named in the `fish` field of a rule is protected: it needs no bait advice
 | `what`, `use` | What it is; how to put it on the hook or work it |
 | `src` | Source of `use`. Without it the app says it is general guidance |
 
-The sources are pages of Take Me Fishing, known from search summaries only: the site could not be opened from where this was written. Some baits named in `species.json` have no model yet: fruit, algae, squid, clam, fish eggs, pasta and the beach worm.
+The sources are pages of Take Me Fishing, known from search summaries only: the site could not be opened from where this was written. How each artificial bait is worked is not here but in `app/work.js`, because it goes with the film. Its sources were read, except the two marked `unread`.
+
+Some baits named in `species.json` have no model yet: fruit, algae, squid, clam, fish eggs, pasta and the beach worm.
 
 ## waters.json
 

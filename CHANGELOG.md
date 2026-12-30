@@ -5,6 +5,7 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 ## 2026-12-30
 
 ### Added
+- "Como trabalhar" on every artificial bait: four steps in the water in 3D, with the rod, the line, the path of the bait and what the hands do.
 - How to hold each fish, with a warning for stings, teeth, sharp gill covers and spines, on its card and in the log. "Me machuquei" has first aid and the phone numbers, without signal.
 - Your own photos in the log, up to 4 per catch, kept on the phone without their position. The backup carries them.
 - The size of a fish from a photo, against a card beside it, as a range.
