@@ -46,4 +46,4 @@ Newest at the bottom of each group. To reverse one, add a line saying what chang
 
 **Beliscou.** It is what is said when the float moves. *Hookin'* was refused: slang for prostitution, English on a Portuguese app, and close to Hooking, Hooksy and HookUp Fishing. *Fisgou* was taken. A search found no app called Beliscou, only a tackle shop in Mato Grosso and a video channel with a similar name. The trademark was not checked: do that before any public launch.
 
-**`pesca-rs` stays inside.** The first name remains in the repository, in the prefix of saved data and in the id of backup files. Changing the last two would lose trips.
+**`pesca-rs` stays inside.** The repository was renamed to Beliscou on 30 December 2026. The first name remains in the prefix of saved data and in the id of backup files, because changing those would lose trips.

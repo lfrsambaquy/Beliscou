@@ -12,7 +12,7 @@ Up: [Beliscou](beliscou.md)
 
 ## Waiting on the owner
 
-- [ ] Make the repository public and turn on Pages: [How to](beliscou-how-to.md#publish-on-github-pages)
+- [ ] Add the `WEATHERAPI_KEY` secret: [How to](beliscou-how-to.md#publish-on-github-pages)
 - [ ] Say which town trips usually start from, so its ponds are completed first
 - [ ] Try the app on a real phone, and check that a trip saved on one device shows on another
 

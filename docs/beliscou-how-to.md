@@ -29,11 +29,11 @@ node tests/phone.mjs shots        # three phone sizes; saves pictures in shots/
 
 Once, in the repository settings:
 
-- [ ] Make the repository public. Pages on a private one needs a paid plan.
-- [ ] Settings > Pages > Source: **GitHub Actions**.
+- [x] Make the repository public. Pages on a private one needs a paid plan.
+- [x] Settings > Pages > Source: **GitHub Actions**.
 - [ ] Optional: Settings > Secrets and variables > Actions, add `WEATHERAPI_KEY`.
 
-After that, every push to `main` and the hourly run publish it at `https://<owner>.github.io/pesca-rs/`.
+After that, every push to `main` and the hourly run publish it at `https://lfrsambaquy.github.io/Beliscou/`. The capital B matters. Renaming the repository changes the address, and an app already on a home screen stops opening.
 
 > [!NOTE]
 > GitHub turns off scheduled runs in a public repository after 60 days without activity. The app keeps working, because phones then ask Open-Meteo. Turn the workflow on again in the Actions tab.

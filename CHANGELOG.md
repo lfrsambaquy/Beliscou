@@ -18,7 +18,8 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 - Pond buttons open the exact Google Maps listing, and the card shows when the phone and hours were last seen.
 
 ### Changed
-- Renamed from Pesca RS to Beliscou. Saved trips and old backup files still work.
+- Published on GitHub Pages, at <https://lfrsambaquy.github.io/Beliscou/>.
+- Renamed from Pesca RS to Beliscou, repository included. Saved trips and old backup files still work.
 - On a phone the map is small until enlarged, so the nearest places show first.
 - All colours come from the logo.
 - The closed season rules now follow IBAMA's own texts: reels are allowed outside the Uruguai basin and forbidden inside it.

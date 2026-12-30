@@ -12,7 +12,7 @@ updated: 2026-12-30
 Fishing app for Rio Grande do Sul, in Portuguese, for personal use on a phone. *Beliscou* means "it nibbled".
 
 > [!NOTE]
-> The repository is still called `pesca-rs`, the app's first name. So are the id inside backup files and the prefix of the saved data. See [Decisions](beliscou-decisions.md#names).
+> The app is at <https://lfrsambaquy.github.io/Beliscou/>, with a capital B. The id inside backup files is still `pesca-rs`, the app's first name, and saved data starts with `pesca:`. See [Decisions](beliscou-decisions.md#names).
 
 ## Notes
 
