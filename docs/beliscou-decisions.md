@@ -14,7 +14,11 @@ Newest at the bottom of each group. To reverse one, add a line saying what chang
 
 ## Product
 
-**Ponds and open water count the same.** Asked for at the start. No tab or filter puts one first.
+**Ponds and open water count the same.** Asked for at the start. No tab or filter puts one first. *Tudo* shows the five nearest waters and a button for the rest, because around some towns there are thirty and they buried the ponds.
+
+**A river is a line, not a pin.** It is as far as its nearest stretch. One pin per river would put the Uruguai 300 km away from people who live beside it.
+
+**The card says how each fish is known.** A record there, a guide, or only the basin: three headings, never one list.
 
 **Releasing fish matters.** Fish are not taken home, so there is a filter for ponds that allow release. It needs a source: many ponds charge for every fish caught.
 

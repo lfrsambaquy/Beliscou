@@ -1,4 +1,4 @@
-import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, nearest, samePond, sky, turns} from "./lib.js";
+import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, nearest, nearestOn, samePond, sky, turns} from "./lib.js";
 import {connect} from "./cloud.js";
 import {canSwim, stop, swim} from "./fish3d.js";
 import {openLog} from "./log.js";
@@ -13,11 +13,11 @@ const saved = {
   set(k, v, at = Date.now()) { try { localStorage.setItem("pesca:" + k, JSON.stringify({at, v})); return true; } catch { return false; } },
   keys(start) { try { return Object.keys(localStorage).filter(k => k.startsWith("pesca:" + start)).map(k => k.slice(6)); } catch { return []; } }
 };
-const state = {pos: null, radius: saved.get("radius") || 50, filter: "all", places: [], extra: [], found: null, force: [], release: saved.get("release") || false};
+const state = {pos: null, radius: saved.get("radius") || 50, filter: "all", places: [], zones: [], extra: [], found: null, force: [], release: saved.get("release") || false};
 // On claude.ai the page may not call other sites or ask for the position: build.py --artifact ships that data beside it.
 const HOSTED = !!document.querySelector("meta[name=hosted]");
 let snapshot, geo;
-let ponds, spots, species, rules, weather, map, log, run = 0;
+let ponds, spots, waters, dams, species, rules, weather, map, log, run = 0;
 
 /** el("p.note", "text", child, ...): text is always inserted as text, never as HTML. */
 function el(tag, ...kids) {
@@ -190,7 +190,7 @@ function showRules(p, uf) {
   show("rules", closed && el("p", el("b", `Rios em defeso até ${d}/${m}. Pesque e pague em geral funciona.`)), special && !closed && el("p", el("b", "Lagoas com regras próprias, e rios perto podem estar em defeso. Confirme antes.")), el("p", areas.length > 1 ? `Você está perto da divisa entre áreas (${areas.map(a => rules.areas[a]).join("; ")}). Vale a regra do rio em que você pescar.` : rules.areas[areas[0]]),
     ...list.map(ruleCard),
     el(age > RECHECK_DAYS ? "p.note.old" : "p.note", `Conferido ${age <= 0 ? "hoje" : `há ${age} dias`}${age > RECHECK_DAYS ? ": antigo demais para confiar. " : ". "}`
-      + "Vem mais de notícias e guias do que do texto da lei. Confirme com a Patram, da Brigada Militar."));
+      + "O defeso vem do texto do IBAMA; o resto, também de notícias e guias. Confirme com a Patram, da Brigada Militar."));
 }
 
 // ---------- places
@@ -226,13 +226,43 @@ function pondCard(p) {
       ...p.src.flatMap(([n, u], i) => [i ? ", " : "", link(n, u)])));
 }
 
+const FEW = 5;   // open waters shown in "Tudo", so that they do not bury the ponds
+const KIND = {rio: "Rio", lagoa: "Lagoa", represa: "Barragem", mar: "Praia"};
+const typeOf = w => w.kind === "mar" ? "mar" : "rio", fishOf = w => [...(w.fish || []), ...(w.cited || []), ...(w.basin || [])];
+const banned = id => rules.rules.find(r => r.fish === id);
+
+/** Rivers, lagoons, dams or beaches near p, each at its nearest point. */
+function watersNear(type, p, radius, least = 0) {
+  const at = waters.filter(w => typeOf(w) === type).map(w => ({...w, type, ...(w.line ? nearestOn(w.line, p) : {})}));
+  return around(at, p, radius, least);
+}
+
 function waterCard(p) {
-  const closed = activeRules(rules.rules, [p.rules], new Date()).find(r => r.from);
-  return el("details.place." + p.type, el("summary", el("b", p.name), el("span.sub", `${p.town}, ${dist(p)}`),
-      el("span.tags", p.type === "mar" ? null : closed ? el("span.bad", "Rios em defeso") : null)),
+  const season = p.type === "rio" && !p.closed && activeRules(rules.rules, [p.rules], new Date()).find(r => r.from), at = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+  const row = (label, ...value) => value.some(Boolean) && el("div.row", el("span", label), ...value);
+  const names = (ids = [], also = []) => (ids.length || also.length) > 0 && el("div", ids.length > 0 && el("div.picks", ...[...ids].sort((a, b) => byId(b).native - byId(a).native).map(id =>
+    Object.assign(el("button.pick", byId(id).name + (banned(id) ? " (soltar)" : "")), {onclick: () => openFish(id)}))), also.length > 0 && el("p.note", `${ids.length ? "Também" : "Sem ficha aqui"}: ${also.join(", ")}.`));
+  return el("details.place." + p.type, el("summary", el("b", p.name), el("span.sub", p.kind === "rio" ? `${KIND.rio}, ponto mais perto a ${p.km < 1 ? "menos de 1" : num(p.km)} km` : `${KIND[p.kind]}, ${p.town}, ${dist(p)}`),
+      el("span.tags", p.closed ? el("span.bad", "Área protegida, não pesque") : season && el("span.bad", "Em defeso, com limites"))),
     yours(log.place(key(p))),
-    el("p", "Ponto de referência na cidade, não um acesso conferido. Veja no mapa onde dá para chegar e pergunte se a pesca é permitida."),
-    el("div.actions", fishHere(p), link("Ver no Google Maps", google(`${p.name}, ${p.town}, RS`), ".btn.alt"), link("Como chegar", route(`${p.town}, RS`), ".btn.alt")));
+    p.closed && el("p", el("b", p.closed)),
+    row("Peixes registrados aqui", names(p.fish, p.also)), row("Citados por guia de pesca, sem registro aqui", names(p.cited, p.alsoCited)),
+    row("Sem lista para este lugar. Comuns na mesma bacia", names(p.basin)), !p.fish && !p.cited && !p.basin && el("p", "Nenhuma fonte lista os peixes daqui."),
+    row("Limites", p.limits && el("ul", ...p.limits.map(t => el("li", t)))),
+    season && row("Agora", `${season.title}, até ${season.to.split("-").reverse().join("/")}. Nada a menos de 1.500 m de barragens, cachoeiras e corredeiras, nem em lagoas marginais.`),
+    row("Barragens no caminho", p.dams?.join(", ")), row("Pontos citados pelo guia", p.points?.join("; ")),
+    row(p.kind === "rio" ? "Passa por" : "Municípios", (p.towns || (p.kind === "rio" ? [p.town] : [])).join(", ") + (p.more ? ` e mais ${p.more}` : "")),
+    el("p.note", "O ponto no mapa é o trecho mais perto, não um acesso conferido. As margens costumam ser particulares: peça licença ao dono."),
+    el("div.actions", !p.closed && fishHere(p), link("Ver no Google Maps", google(at), ".btn.alt"), link("Como chegar", route(at), ".btn.alt")),
+    el("p.note", "Fonte: ", ...[...(p.kind === "mar" ? [] : [["ANA", "https://www.snirh.gov.br/"]]), ...(p.fish || p.basin ? [["GBIF", "https://www.gbif.org/"], ["Bertaco e outros, 2016", "https://zenodo.org/records/15611990"]] : []), ...(p.src || [])]
+      .flatMap(([n, u], i) => [i ? ", " : "", link(n, u)]), ". Registro mostra que a espécie já foi achada ali, não a quantidade."));
+}
+
+/** From a fish named on a water's card to its own card, with baits. */
+function openFish(id) {
+  tab("fish");
+  const c = [...document.querySelectorAll(`[data-fish=${id}]`)].pop();   // the open water section comes last
+  if (c) { c.open = true; c.scrollIntoView({block: "start"}); }
 }
 
 const extraCard = p => el("details.place." + p.type, el("summary", el("b", p.name), el("span.sub", `${p.sub}, ${dist(p)}`)),
@@ -241,15 +271,17 @@ const extraCard = p => el("details.place." + p.type, el("summary", el("b", p.nam
 
 function showPlaces() {
   const p = state.pos, f = state.filter, want = t => f === "all" || f === t, r = state.radius;
-  const water = t => around(spots.filter(s => s.kinds.includes(t)).map(s => ({...s, type: t, name: s.water})), p, r, f === t ? 3 : 0)
-    .filter(s => f !== "all" || t === "mar" || !s.kinds.includes("mar"));   // a place with sea and river shows once in "Tudo"
+  state.zones = want("rio") && state.force.some(x => x.from) ? nearest(dams, p, dams.length).filter(x => x.km <= r + 2) : [];
+  const rivers = want("rio") ? watersNear("rio", p, r, f === "rio" ? 3 : 0) : [], few = f === "all" ? rivers.slice(0, FEW) : rivers;
   const mapped = state.extra.map(x => ({...x, km: km(p, x)})).filter(x => want(x.type) || (f === "all" && x.type === "other"));
-  state.places = [...(want("pond") ? around(ponds.filter(x => !state.release || x.release).map(x => ({...x, type: "pond"})), p, r) : []), ...(want("rio") ? water("rio") : []),
-    ...(want("mar") ? water("mar") : []), ...mapped].sort((a, b) => a.km - b.km);
-  show("list", ...state.places.map(x => { const c = x.exact ? extraCard(x) : x.type === "pond" ? pondCard(x) : waterCard(x); c.id = "p:" + key(x); return c; }));
+  state.places = [...(want("pond") ? around(ponds.filter(x => !state.release || x.release).map(x => ({...x, type: "pond"})), p, r) : []), ...few,
+    ...(want("mar") ? watersNear("mar", p, r, f === "mar" ? 3 : 0) : []), ...mapped].sort((a, b) => a.km - b.km);
+  show("list", ...state.places.map(x => { const c = x.exact ? extraCard(x) : x.type === "pond" ? pondCard(x) : waterCard(x); c.id = "p:" + key(x); return c; }),
+    rivers.length > few.length && Object.assign(el("button.btn.alt", `Ver os ${rivers.length} rios, lagoas e barragens em até ${r} km`), {onclick: () => { filter("rio"); window.scrollTo(0, 0); }}),
+    state.zones.length && want("rio") && el("p.note", "Círculos vermelhos no mapa: 1.500 m em volta de barragens de hidrelétrica, onde não se pesca no defeso. Cachoeiras e corredeiras têm o mesmo limite e não estão no mapa."));
   $("release").hidden = $("filters").hidden || !want("pond");
-  const inside = state.places.filter(x => x.km <= r).length;
-  $("count").textContent = inside ? `${inside} ${inside > 1 ? "lugares" : "lugar"} em até ${r} km` + (state.places.length > inside ? ", mais os próximos" : "")
+  const inside = state.places.filter(x => x.km <= r).length + rivers.length - few.length;
+  $("count").textContent = inside ? `${inside} ${inside > 1 ? "lugares" : "lugar"} em até ${r} km` + (state.places.length + rivers.length - few.length > inside ? ", mais os próximos" : "")
     : `Nada em até ${r} km. Os mais próximos:`;
   const town = nearest(spots, p)[0].town;
   show("search", el("span", "Procurar no Google Maps:"), ...[["Pesque e pague", "pesque e pague"], ["Loja de pesca", "loja de pesca"], ["Rampa de barco", "rampa para barco"]]
@@ -335,18 +367,20 @@ function picture(s) {
 function fishCard(s, tags, where) {
   const row = (label, value) => value && el("div.row", el("span", label), value), month = i => new Date(2026, i - 1, 15).toLocaleDateString("pt-BR", {month: "long"});
   const you = log.fish(s.id), thumb = Object.assign(el("img"), {src: `fish/${s.id}.jpg`, alt: "", loading: "lazy"});
-  return el("details.fish", el("summary", thumb, el("div", el("b", s.name), el("span.tags", ...tags, s.prefer && el("span", PREFER[s.prefer])))), picture(s),
+  const card = el("details.fish", el("summary", thumb, el("div", el("b", s.name), el("span.tags", ...tags, s.prefer && el("span", PREFER[s.prefer])))), picture(s),
     you.n > 0 && el("p.yours", `Você já pegou ${you.n}${you.biggest ? `, o maior com ${you.biggest} cm` : ""}${you.bait ? `, mais com ${you.bait}` : ""}.`),
     row("Come", s.eats), row("Melhor isca", s.prefer && {natural: "Natural", artificial: "Artificial", ambas: "As duas funcionam"}[s.prefer]),
     row("Naturais", s.natural), row("Artificiais", s.artificial), row("Como pescar", s.how),
     row("Quando", s.when && `${s.months[0] === 1 && s.months[1] === 12 ? "Ano todo" : `De ${month(s.months[0])} a ${month(s.months[1])}`}, melhor: ${s.when}`),
     row("Onde", where), el("p.note", el("i", s.sci), s.native ? "" : ". Não é nativo do RS: não solte em rios", ". ",
       ...(s.src ? ["Fonte: ", link(...s.src)] : ["Orientação geral, sem estudo local."])));
+  card.dataset.fish = s.id;
+  return card;
 }
 
 function showFish() {
   const p = state.pos, f = state.filter, month = localDay(new Date()).month, closed = state.force.some(r => r.from), out = [];
-  const banned = id => rules.rules.find(r => r.fish === id), season = s => inSeason(s.months, month) ? el("span.good", "Boa época") : el("span", "Fora da época");
+  const season = s => inSeason(s.months, month) ? el("span.good", "Boa época") : el("span", "Fora da época");
   if (f === "all" || f === "pond") {
     const near = around(ponds.filter(x => !state.release || x.release), p, state.radius), at = id => near.filter(x => x.fish?.includes(id));
     const list = species.filter(s => s.where.includes("pp") && at(s.id).length).sort((a, b) => inSeason(b.months, month) - inSeason(a.months, month) || at(b.id).length - at(a.id).length);
@@ -361,8 +395,13 @@ function showFish() {
     if (t === "mar" && !coast) { if (f === "mar") out.push(el("h3", title), el("p", `O mar fica a ${num(coastKm(p))} km, fora do raio de ${state.radius} km.`)); continue; }
     out.push(el("h3", title));
     if (state.found === "loading") { out.push(el("p.note", "Buscando registros…")); continue; }
-    const n = (s, k) => state.found?.[k][s.key] || 0, wild = species.filter(s => s.native && s.where.includes(t) && (!state.found || n(s, "all")));
-    const line = s => state.found ? `${n(s, "all")} registro${n(s, "all") > 1 ? "s" : ""} em até ${state.found.where || `${Math.min(state.radius, 50)} km`}, ${n(s, "recent")} desde 2010` : "Espécie do RS, sem consulta de registros agora";
+    const near = watersNear(t, p, state.radius, f === t ? 3 : 0).filter(w => !w.closed), inWater = s => near.filter(w => w.fish?.includes(s.id) || w.cited?.includes(s.id));
+    const n = (s, k) => state.found?.[k][s.key] || 0, wild = species.filter(s => (s.native && s.where.includes(t) && (!state.found || n(s, "all"))) || inWater(s).length);
+    const line = s => {
+      const w = inWater(s), named = w.slice(0, 6).map(x => x.name).join(", ") + (w.length > 6 ? ` e mais ${w.length - 6}` : "");
+      const count = n(s, "all") ? `${n(s, "all")} registro${n(s, "all") > 1 ? "s" : ""} em até ${state.found.where || `${Math.min(state.radius, 50)} km`}, ${n(s, "recent")} desde 2010` : "";
+      return [named, count].filter(Boolean).join(". ") || "Espécie do RS, sem consulta de registros agora";
+    };
     const free = wild.filter(s => !banned(s.id)).sort((a, b) => inSeason(b.months, month) - inSeason(a.months, month) || n(b, "recent") - n(a, "recent") || n(b, "all") - n(a, "all"));
     out.push(...free.map(s => fishCard(s, [t === "rio" && closed ? el("span.bad", "Defeso, com limites") : season(s)], line(s))),
       ...wild.filter(s => banned(s.id)).map(s => fishCard({...s, prefer: "", natural: "", artificial: "", how: banned(s.id).text}, [el("span.bad", "Soltar")], line(s))));
@@ -425,7 +464,7 @@ function locate() {
 
 async function start() {
   if (!HOSTED && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("photos")).catch(e => console.warn("offline copy", e));
-  [ponds, spots, species, rules, weather] = await Promise.all([..."ponds spots species rules".split(" ").map(f => getJSON(f + ".json")),
+  [ponds, spots, waters, dams, species, rules, weather] = await Promise.all([..."ponds spots waters dams species rules".split(" ").map(f => getJSON(f + ".json")),
     getJSON("weather.json").catch(() => ({spots: {}, built: 0}))]);
   if (HOSTED) {
     [snapshot, geo] = await Promise.all(["snapshot.json", "geo.json"].map(f => getJSON(f)));
@@ -438,7 +477,8 @@ async function start() {
   $("radius").value = state.radius;
   map = openMap("map", (lat, lng) => { $("town").value = ""; go({lat, lng}); }, openPlace, geo, [...spots].sort((a, b) => BIG.includes(b.town) - BIG.includes(a.town)));
   log = openLog({root: $("log"), el, saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
-    places: () => [...ponds.map(x => ({...x, type: "pond"})), ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra],
+    places: () => [...ponds.map(x => ({...x, type: "pond"})), ...waters.map(x => ({...x, type: typeOf(x), fish: fishOf(x)})),
+      ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra],
     ...(HOSTED ? {cloud: window.claude && connect, forecast: p => { const s = nearest(spots.filter(x => weather.spots[x.town]), p)[0]; return s?.km <= 90 ? weather.spots[s.town] : null; },
       saveFile: async (filename, data) => { const d = await window.claude?.use("downloads"); if (!d) throw new Error("no downloads here"); await d.save({filename, data}); }} : {}),
     changed: () => { fishing(); if (state.pos && state.found !== null) { showPlaces(); showFish(); } }});

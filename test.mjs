@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {canSwim, ids as models} from "./app/fish3d.js";
 import {clean, merge, mine, patterns, sync} from "./app/learn.js";
-import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, samePond, sky, turns} from "./app/lib.js";
+import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, nearestOn, samePond, sky, turns} from "./app/lib.js";
 
 const read = f => JSON.parse(readFileSync(new URL(`./app/${f}.json`, import.meta.url)));
-const ponds = read("ponds"), spots = read("spots"), species = read("species"), {rules, areas} = read("rules");
+const ponds = read("ponds"), spots = read("spots"), waters = read("waters"), dams = read("dams"), species = read("species"), {rules, areas} = read("rules");
 const at = town => spots.find(s => s.town === town);
 const titles = (town, day) => activeRules(rules, areasAt([at(town)], at(town)), new Date(day)).map(r => r.title);
 
@@ -20,7 +20,7 @@ for (const [town, day, title, on] of [
   ["Uruguaiana", "2026-09-30T23:30:00-03:00", U, false], ["Uruguaiana", "2026-10-01T00:30:00-03:00", U, true],
   ["Uruguaiana", "2027-01-31T23:30:00-03:00", U, true], ["Uruguaiana", "2027-02-01T00:30:00-03:00", U, false],
   ["Caxias do Sul", "2026-10-31T23:30:00-03:00", L, false], ["Caxias do Sul", "2026-12-29T12:00:00-03:00", L, true],
-  ["Caxias do Sul", "2026-12-29T12:00:00-03:00", U, false], ["Tramandaí", "2026-12-29T12:00:00-03:00", L, false]])
+  ["Caxias do Sul", "2026-12-29T12:00:00-03:00", U, false], ["Tramandaí", "2026-12-29T12:00:00-03:00", L, false], ["Osório", "2026-12-29T12:00:00-03:00", L, true]])
   assert.equal(titles(town, day).includes(title), on, `${title} in ${town} on ${day}`);
 assert.ok(titles("Uruguaiana", "2026-06-01").includes("Dourado: não pescar"), "species rules hold all year");
 assert.ok(areasAt(spots, {lat: -28.45, lng: -51.6}).length > 1, "near a divide both rule areas show");
@@ -81,6 +81,28 @@ for (const f of species) {
   assert.ok(banned.has(f.id) || (["natural", "artificial", "ambas"].includes(f.prefer) && f.natural && f.artificial && f.how), f.id);
 }
 assert.equal(models.length, species.length);
+
+// Rivers, lagoons, dams and beaches
+const water = (name, town) => waters.find(w => w.name === name && (!town || w.town === town)), far = (w, p) => w.line ? nearestOn(w.line, p).km : km(w, p);
+assert.equal(new Set(waters.map(w => w.name + ":" + w.town)).size, waters.length, "a water is listed twice");
+for (const w of waters) {
+  const all = ["fish", "cited", "basin"].flatMap(k => w[k] || []), box = p => p.lat > -34 && p.lat < -26.9 && p.lng > -57.8 && p.lng < -49.5;
+  assert.ok(["rio", "lagoa", "represa", "mar"].includes(w.kind) && areas[w.rules] && w.town && box(w), w.name);
+  assert.ok(all.every(id => ids.has(id)) && new Set(all).size === all.length, `${w.name}: unknown or repeated fish`);
+  assert.ok(!w.basin || (!w.fish && !w.cited), `${w.name}: the basin list is only for waters without their own`);
+  assert.ok((w.line || []).every(l => l.length > 1 && l.every(([lat, lng]) => box({lat, lng}))), `${w.name}: line`);
+  assert.ok((w.src || []).every(([, u]) => u.startsWith("https://")), w.name);
+}
+assert.ok(waters.filter(w => w.kind === "rio").length > 200 && dams.length > 100 && dams.every(d => d.name && d.lat < -26.9 && d.lng < -49.5));
+const line = nearestOn([[[0, 0], [0, 1]], [[5, 5], [6, 6]]], {lat: .1, lng: .5});
+assert.ok(Math.abs(line.km - 11.12) < .05 && Math.abs(line.lat) < 1e-9 && Math.abs(line.lng - .5) < 1e-9, "nearest point in the middle of a stretch");
+for (const [name, town] of [["Rio Uruguai", "Uruguaiana"], ["Rio Uruguai", "Porto Xavier"], ["Rio Taquari", "Lajeado"], ["Rio dos Sinos", "Taquara"], ["Rio Ibirapuitã", "Alegrete"], ["Guaíba", "Porto Alegre"], ["Rio Jacuí", "Cachoeira do Sul"]])
+  assert.ok(far(water(name), at(town)) < 4, `${name} passes by ${town}`);
+// The outline of the lagoon in ANA's register reaches Porto Alegre, and one river's line runs on through the lagoons to the sea
+assert.ok(far(water("Lagoa dos Patos"), at("Porto Alegre")) > 60 && water("Lagoa dos Patos, norte").rules === "leste" && far(water("Rio Três Forquilhas"), at("Tramandaí")) > 40);
+// Fish that do not live in a basin (Bertaco and others, 2016)
+assert.ok(waters.every(w => !w.fish?.includes("surubim") || w.rules === "uruguai") && waters.every(w => !w.fish?.includes("tambica") || w.rules !== "uruguai"));
+assert.ok(["grumata", "dourado", "surubim", "pintado"].every(id => water("Rio Uruguai").fish.includes(id)));
 
 // Learning from trips
 const rnd = (seed => () => (seed = seed * 48271 % 2147483647) / 2147483647)(11);

@@ -60,9 +60,41 @@ Pesque e pague ponds.
 
 A fish named in the `fish` field of a rule is protected: it needs no bait advice, and a pond that stocks it must list it in `sport`.
 
+## waters.json
+
+Every open water the app lists: 266 rivers and streams, 66 lagoons, 31 dams and 11 stretches of beach.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `name`, `town` | yes | Together they must be unique, and they are the key of saved trips: do not rename. Repeated names, such as Rio Turvo, are different rivers |
+| `kind` | yes | `rio`, `lagoa`, `represa` or `mar` |
+| `lat`, `lng` | yes | A point on the water, used when there is no `line` |
+| `line` | no | Simplified course or shore, a list of `[[lat, lng], ...]`. Distance, pin and Google buttons use its nearest point. About 1 km of error |
+| `rules` | yes | Rule area of the water itself, a key of `areas` in `rules.json` |
+| `fish`, `also` | no | Found there according to GBIF records; ids from `species.json`, and names of fish that have no card |
+| `cited`, `alsoCited` | no | Named by the fishing guide, with no record there |
+| `basin` | no | Only when there is neither of those: fish found in at least 40% of the waters of the same basin that have a list |
+| `closed` | no | Why nobody may fish there. Removes *Pescar aqui* |
+| `limits` | no | Limits of this water, from the official texts, park and Indigenous land borders |
+| `dams` | no | Hydro dams on the river |
+| `points` | no | Spots named by the guide that can be recognised on a map |
+| `km`, `ha`, `towns`, `more` | no | Length in the state, area, towns it passes and how many more |
+| `src` | no | The guide's page |
+
+> [!NOTE] Where it comes from
+> IBAMA publishes when and where fishing is forbidden, not a list of fishing spots. The waters come from the registers of ANA, the national water agency: rivers that drain more than 250 km², smaller ones that the guide covers, natural lagoons with a name, and reservoirs over 100 ha.
+>
+> The fish come from GBIF records within about 3 km of each water, asked for on 30 December 2026. Any that the inventory of Bertaco and others (2016) does not know in that basin were removed, except the palometa, which has spread since.
+>
+> Left out: about 860 irrigation and cattle dams on private land, reservoirs of drinking water, and streams below 250 km² with no guide page.
+
+## dams.json
+
+Hydro dams, `name`, `lat` and `lng`, from ANA's dam register. In the closed season the map draws the 1,500 m around each where nobody may fish. Waterfalls and rapids have the same limit, but no register lists them.
+
 ## spots.json
 
-Reference points for open water, one per town. They are not checked access points.
+One reference point per town, for the forecast, the river and sea data, and the rule areas. Trips logged before `waters.json` existed point to them, so keep their names.
 
 | Field | Meaning |
 |---|---|
@@ -75,7 +107,7 @@ The three nearest points decide which rule areas apply. Near a divide the app sh
 
 ## rules.json
 
-`checked` is the day the rules were last checked. After 120 days the app says they are too old to trust. `areas` names the four rule areas.
+`checked` is the day the rules were last checked. After 120 days the app says they are too old to trust. `areas` names the six rule areas.
 
 | Field of a rule | Meaning |
 |---|---|
@@ -87,7 +119,7 @@ The three nearest points decide which rule areas apply. Near a divide the app sh
 | `disputed` | `true` when sources disagree; shows *Confirme* |
 
 > [!CAUTION]
-> The rules come mostly from news and guides, not from the text of the law. Seven of the fourteen are marked `disputed`. The app tells people to confirm with the Patram; keep that sentence.
+> The closed seasons and the Tramandaí limits were read in the official texts. The others come mostly from news and guides, and 5 of the 16 are marked `disputed`. The app tells people to confirm with the Patram; keep that sentence.
 
 ## Made by the build
 

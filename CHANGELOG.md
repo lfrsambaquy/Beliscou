@@ -12,16 +12,21 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 - A catch in three taps: photo, bait, save. The bait is remembered during the trip, and a catch can be corrected.
 - The Beliscou logo and icons.
 - 25 more ponds, 63 in all, starting with Pesque e Solte do Augusto. Phones for 48 and hours for 43.
+- Every river that drains more than 250 km² and the named lagoons and dams: 374 waters, each with its fish, limits, dams and towns. The distance is to the nearest stretch.
+- The 1,500 m closed around 143 hydro dams, on the map during the closed season.
+- Tap a fish on a water's card to open its baits.
 - Pond buttons open the exact Google Maps listing, and the card shows when the phone and hours were last seen.
 
 ### Changed
 - Renamed from Pesca RS to Beliscou. Saved trips and old backup files still work.
 - On a phone the map is small until enlarged, so the nearest places show first.
 - All colours come from the logo.
+- The closed season rules now follow IBAMA's own texts: reels are allowed outside the Uruguai basin and forbidden inside it.
 
 ### Fixed
 - Ponds were placed at their town, up to 15 km from where they are.
 - Old facts: Gabardo's phone, new hours in Passo Fundo, Recanto Tamandaré is in Garibaldi, and prices or fish that their source has since removed.
+- The Tramandaí basin has its own rule area. Osório and Capão da Canoa did not show its limits.
 - Date fields wider than the phone, and river data missing late in the evening.
 - "Ver detalhes" on a map pin did nothing before a town was chosen.
 - The logo showed only on the opening screen.

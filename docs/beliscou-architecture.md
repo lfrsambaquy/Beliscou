@@ -22,7 +22,7 @@ flowchart LR
   app -. "claude.ai only" .-> cloud[cloud.js]
   log --> learn[learn.js]
   log --> lib
-  data[(ponds, species, spots, rules)] --> app
+  data[(ponds, waters, dams, species, spots, rules)] --> app
   build[build.py] --> weather[(weather.json)] --> app
 ```
 

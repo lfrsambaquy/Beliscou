@@ -42,8 +42,11 @@ export function openMap(id, onTap, onOpen, geo, towns) {
     return d;
   }
   return {
-    draw({pos, radius, places}) {
+    /** `zones`: points with 1,500 m closed around them. */
+    draw({pos, radius, places, zones = []}) {
       pins.clearLayers(); me.clearLayers();
+      for (const p of places) if (p.line) L.polyline(p.line, {color: COLOR.rio, weight: 3, opacity: .75, interactive: false}).addTo(pins);
+      for (const z of zones) L.circle([z.lat, z.lng], {radius: 1500, color: "#b3261e", weight: 2, fillOpacity: .15, interactive: false}).addTo(pins);
       for (const p of places)
         L.circleMarker([p.lat, p.lng], {radius: 9, color: "#fff", weight: 2, fillColor: COLOR[p.type], fillOpacity: 1}).on("click", e => {
           L.DomEvent.stopPropagation(e);

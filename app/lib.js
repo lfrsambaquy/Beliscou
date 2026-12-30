@@ -12,16 +12,18 @@ export function km(a, b) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
-export function coastKm(p) {
-  const kx = 111.3 * Math.cos(p.lat * RAD), xy = ([lat, lng]) => [(lng - p.lng) * kx, (lat - p.lat) * 111.2];
-  let best = Infinity;
-  for (let i = 1; i < COAST.length; i++) {
-    const [ax, ay] = xy(COAST[i - 1]), [bx, by] = xy(COAST[i]), dx = bx - ax, dy = by - ay;
-    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy)));
-    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+/** The point of some lines ([[lat, lng], ...] each) that is nearest to p, with its distance. */
+export function nearestOn(lines, p) {
+  const kx = 111.3 * Math.cos(p.lat * RAD), ky = 111.2, best = {km: Infinity};
+  for (const line of lines) for (let i = 1; i < line.length; i++) {
+    const [ax, ay, bx, by] = [line[i - 1], line[i]].flatMap(([lat, lng]) => [(lng - p.lng) * kx, (lat - p.lat) * ky]), dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))), x = ax + t * dx, y = ay + t * dy, far = Math.hypot(x, y);
+    if (far < best.km) Object.assign(best, {km: far, lat: p.lat + y / ky, lng: p.lng + x / kx});
   }
   return best;
 }
+
+export const coastKm = p => nearestOn([COAST], p).km;
 
 export const nearest = (spots, p, n = 1) =>
   spots.map(s => ({...s, km: km(p, s)})).sort((a, b) => a.km - b.km).slice(0, n);

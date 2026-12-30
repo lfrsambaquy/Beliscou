@@ -108,6 +108,17 @@ async function trip(browser, {device, places, dark}) {
     await $(`[data-tab=${name}]`).tap();
     await fits(name); await shot(name);
   }
+
+  // A river: its fish on the card, and each one opens its baits
+  await $("[data-filter=rio]").tap();
+  const river = $("#list details").first();
+  await river.locator("summary").tap();
+  await fits("River"); await shot("river");
+  assert.ok(await river.locator(".row").count() >= 3 && !(await river.innerText()).split("\n").includes("0"), "the card of a river");
+  const pick = river.locator(".pick").first(), name = await pick.innerText();
+  await pick.tap();
+  await $(`details.fish[open] summary b:text-is("${name.replace(" (soltar)", "")}")`).first().waitFor();
+
   assert.deepEqual(errors, []);
   await context.close();
   return `${device}: ok, ${seen} places without scrolling`;

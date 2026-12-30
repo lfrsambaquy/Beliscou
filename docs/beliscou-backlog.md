@@ -23,6 +23,8 @@ Up: [Beliscou](beliscou.md)
 - [ ] **Let a correction be written on the card**, beside the date the pond was last checked
 - [ ] **"Where should I go?"** Two or three suggestions for a day, with reasons: distance, rain, wind, opening days, release
 - [ ] **Own photos on catches**
+- [ ] **Real access points on rivers and dams**: ramps, bridges and public banks. No register has them; the log could collect them
+- [ ] Read INC MMA/SEAP 3/2004 (lagoa dos Patos) and 2/2004 (Mirim and Mangueira) in full, then correct those two rules
 - [ ] Name a fish from a photo, if still wanted after that
 
 ## Dates
@@ -36,6 +38,9 @@ Up: [Beliscou](beliscou.md)
 - 14 ponds are still placed at their town or district. Their cards say so.
 - Most hours come from Google, through a guide, and Google can be wrong. Two ponds are shown there as open 24 hours.
 - A trip started without choosing a place suggests common pond fish, even beside a river.
+- River lines are simplified: a pin can be 1 km from the water. Private banks are not marked.
+- Limits of state parks are written on a few cards, not drawn or checked by position.
+- 99 of the 374 waters have no fish list of their own and show what is common in their basin.
 - River flow and tides come from models. Dams, streams and the lagoons can differ a lot.
 - iPhones may delete a site's data after 7 days without use, unless the app is on the home screen. The log warns about it.
 - On the smallest iPhone, no place shows whole without a short scroll.
