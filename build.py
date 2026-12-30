@@ -3,6 +3,7 @@
 
   python3 build.py            weather from WeatherAPI.com when WEATHERAPI_KEY is set
   python3 build.py --sample   made-up weather, no network
+  python3 build.py --artifact for claude.ai, where a page may not call other sites: forecasts, water, fish records and a map go beside it
 
 The WeatherAPI key stays here: only the forecasts are published. Without them the phone asks Open-Meteo.
 """
@@ -35,6 +36,24 @@ def sample():
                 dir=[(i * 10) % 360 for i in n], hpa=[wave(i, 1014, 3) for i in n], cloud=[i * 13 % 100 for i in n])
 
 
+def hosted(spots):
+    sys.path.insert(0, str(HERE / "artifact"))
+    import snapshot
+    data = snapshot.take(spots, json.loads((HERE / "app" / "species.json").read_text()))
+    for name, x in zip(("weather.json", "snapshot.json"), data):
+        (OUT / name).write_text(json.dumps(x, separators=(",", ":")))
+    shutil.copy(HERE / "artifact" / "geo.json", OUT)
+    for name in ("sw.js", "manifest.json", "vendor/leaflet-LICENSE", "vendor/suncalc-LICENSE"):
+        (OUT / name).unlink()
+    page = (OUT / "index.html").read_text().replace('<link rel="manifest" href="manifest.json">\n', "").replace('<meta name="robots" content="noindex">\n', "")
+    about = ("Fishing guide in Portuguese for Rio Grande do Sul, Brazil. Pick a town or tap the map to see pay-to-fish ponds, rivers and sea spots, which ponds let you release fish, "
+             "the fish with photos, baits and a 3D toy, saved forecast, moon, closed seasons, and a private trip log that learns what works. Also: fishing app, pesque e pague, diário de pesca.")
+    page = page.replace("</title>\n", f'</title>\n<meta name="claude:search" content="{about}">\n<meta name="hosted">\n', 1)
+    assert 'name="hosted"' in page and "manifest" not in page
+    (OUT / "index.html").write_text(page)
+    print("Artifact:", len(data[0]["spots"]), "forecasts,", len(data[1]["water"]), "waters,", len(data[1]["fish"]), "fish lists")
+
+
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(HERE / "app", OUT)
@@ -43,6 +62,8 @@ def main():
         (OUT / "weather.json").write_text(json.dumps(dict(built=int(time.time()), spots=found, **extra), separators=(",", ":")))
     save({})   # the app works without it, so publish even if the weather below fails
     spots = json.loads((HERE / "app" / "spots.json").read_text())
+    if "--artifact" in sys.argv:
+        return hosted(spots)
     if "--sample" in sys.argv:
         return save({s["town"]: sample() for s in spots}, sample=True)
     raw = os.environ.get("WEATHERAPI_KEY", "")   # the bare key, or a whole address pasted by mistake

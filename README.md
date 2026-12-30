@@ -19,4 +19,10 @@ Personal use. No paid service and no Google key: the map is OpenStreetMap, and b
   Without it the phone asks Open-Meteo.
 - The phone also calls GBIF (fish records), Open-Meteo (sea and rivers) and OpenStreetMap (more places), with a rounded position. Open-Meteo also gets the dates of a logged trip.
 
+## On claude.ai
+
+`python3 build.py --artifact` builds `site/` for a claude.ai artifact, where a page may not call other sites or ask for the position. It ships with a week of forecasts,
+river and sea data, fish records and `artifact/geo.json`, a map of the state from IBGE (geodata-br) and Natural Earth. The log is kept in the viewer's own account (`app/cloud.js`).
+Build and publish again for a newer forecast. The page needs the `db`, `user`, `downloads` and `ui` capabilities.
+
 Test: `node test.mjs`. Preview: `python3 build.py --sample`, then `python3 -m http.server -d site`.

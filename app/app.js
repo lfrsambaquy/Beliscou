@@ -1,4 +1,5 @@
-import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, km, localDay, nearest, samePond, sky, turns} from "./lib.js";
+import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, nearest, samePond, sky, turns} from "./lib.js";
+import {connect} from "./cloud.js";
 import {canSwim, stop, swim} from "./fish3d.js";
 import {openLog} from "./log.js";
 import {openMap} from "./map.js";
@@ -8,10 +9,14 @@ const saved = {
   get(k, maxAge = Infinity) {
     try { const x = JSON.parse(localStorage.getItem("pesca:" + k)); return x && Date.now() - x.at < maxAge ? x.v : null; } catch { return null; }
   },
-  set(k, v) { try { localStorage.setItem("pesca:" + k, JSON.stringify({at: Date.now(), v})); return true; } catch { return false; } },
-  keys: start => Object.keys(localStorage).filter(k => k.startsWith("pesca:" + start)).map(k => k.slice(6))
+  at(k) { try { return JSON.parse(localStorage.getItem("pesca:" + k))?.at || 0; } catch { return 0; } },
+  set(k, v, at = Date.now()) { try { localStorage.setItem("pesca:" + k, JSON.stringify({at, v})); return true; } catch { return false; } },
+  keys(start) { try { return Object.keys(localStorage).filter(k => k.startsWith("pesca:" + start)).map(k => k.slice(6)); } catch { return []; } }
 };
 const state = {pos: null, radius: saved.get("radius") || 50, filter: "all", places: [], extra: [], found: null, force: [], release: saved.get("release") || false};
+// On claude.ai the page may not call other sites or ask for the position: build.py --artifact ships that data beside it.
+const HOSTED = !!document.querySelector("meta[name=hosted]");
+let snapshot, geo;
 let ponds, spots, species, rules, weather, map, log, run = 0;
 
 /** el("p.note", "text", child, ...): text is always inserted as text, never as HTML. */
@@ -59,9 +64,10 @@ async function openMeteo(p) {
 async function findWeather(p) {
   const s = nearest(spots.filter(x => weather.spots[x.town]), p)[0];
   const from = s && {w: weather.spots[s.town], where: s.km < 3 ? s.town : `${s.town}, a ${num(s.km)} km`,
-    source: ["WeatherAPI.com", "https://www.weatherapi.com/"], built: weather.built};
+    source: weather.source || ["WeatherAPI.com", "https://www.weatherapi.com/"], built: weather.built, sample: weather.sample};
   const covers = from && hourIndex(from.w.t, Date.now()) >= 0;
   if (covers && s.km <= 40 && Date.now() / 1000 - weather.built < 12 * 3600) return from;
+  if (HOSTED) { if (covers && s.km <= 90) return from; throw new Error("saved forecast is over"); }
   const a = about(p);
   try {
     const x = await cached(`tempo:${a.lat},${a.lng}`, 1 / 24, async () => ({w: await openMeteo(a), built: Date.now() / 1000}));
@@ -72,7 +78,7 @@ async function findWeather(p) {
 
 const tile = (label, value, note) => el("div.tile", el("span", label), el("b", value), el("small", note || ""));
 
-function showWeather({w, where, source, built}) {
+function showWeather({w, where, source, built, sample: madeUp}) {
   const i = hourIndex(w.t, Date.now()), sum = a => a.reduce((x, y) => x + (y || 0), 0);
   if (i < 0) throw new Error("no current hour");
   const rain = sum(w.rain.slice(i, i + 6)), past = Math.max(0, i - 3), change = w.hpa[i] - w.hpa[past];
@@ -81,7 +87,7 @@ function showWeather({w, where, source, built}) {
   for (let k = i; k < Math.min(i + 24, w.t.length); k += 3)
     rows.push(el("tr", el("th", hhmm(w.t[k] * 1000)), el("td", Math.round(w.temp[k]) + "°"), el("td", `${w.pop[k] ?? 0}%`),
       el("td", `${Math.round(w.wind[k])} ${compass(w.dir[k])}`), el("td", Math.round(w.hpa[k]))));
-  const sample = weather.sample && source[0] === "WeatherAPI.com" ? "TEMPO DE EXEMPLO, não é real. " : "";
+  const sample = madeUp ? "TEMPO DE EXEMPLO, não é real. " : "";
   show("now", `${sample}${Math.round(w.temp[i])}°C, vento ${Math.round(w.wind[i])} km/h ${compass(w.dir[i])}, `
     + (rain < .1 ? "sem chuva nas próximas 6 h" : `${num(rain, 1)} mm de chuva nas próximas 6 h`));
   show("weather",
@@ -116,27 +122,39 @@ function showSky(p) {
 
 // ---------- water: sea near the coast, river flow inland
 
+/** {time, wave_height, ...} by the hour near the coast, or {day, flow} of the river. */
+async function waterAt(p) {
+  const coast = coastKm(p) <= 15;
+  if (HOSTED) {
+    const s = nearest(spots.filter(x => snapshot.water[x.town] && !!snapshot.water[x.town].time === coast), p)[0];
+    if (!s || s.km > 90) throw new Error("no saved water data");
+    return {...snapshot.water[s.town], town: s.town};
+  }
+  const a = about(p), at = `latitude=${a.lat}&longitude=${a.lng}`;
+  if (coast) return (await getJSON(`https://marine-api.open-meteo.com/v1/marine?${at}&hourly=sea_level_height_msl,sea_surface_temperature,wave_height&timeformat=unixtime&forecast_days=3`)).hourly;
+  const d = (await getJSON(`https://flood-api.open-meteo.com/v1/flood?${at}&daily=river_discharge&past_days=8&forecast_days=3`)).daily;
+  return {day: d.time, flow: d.river_discharge};
+}
+
 async function showWater(p, mine) {
-  const a = about(p), at = `latitude=${a.lat}&longitude=${a.lng}`, credit = link("Open-Meteo", "https://open-meteo.com/");
-  if (coastKm(p) <= 15) {
-    const h = (await getJSON(`https://marine-api.open-meteo.com/v1/marine?${at}&hourly=sea_level_height_msl,sea_surface_temperature,wave_height&timeformat=unixtime&forecast_days=3`)).hourly;
+  const h = await waterAt(p), credit = link("Open-Meteo", "https://open-meteo.com/"), where = h.town ? `Dados de ${h.town}. ` : "";
+  if (h.time) {
     const i = hourIndex(h.time, Date.now());
     if (mine !== run) return;
     if (i < 0 || h.wave_height[i] == null) return show("water", el("p.note", "Sem dados do mar para este ponto."));
     const next = turns(h.time, h.sea_level_height_msl).filter(x => x.t * 1000 > Date.now()).slice(0, 2), sea = h.sea_surface_temperature[i];
     return show("water", el("div.tiles", tile("Mar", sea == null ? "?" : `${num(sea)}°C`), tile("Ondas", `${num(h.wave_height[i], 1)} m`),
         ...next.map(x => tile(x.high ? "Maré alta" : "Maré baixa", hhmm(x.t * 1000), `${dayName(x.t * 1000)}, cerca de ${num(x.v, 1)} m`))),
-      el("p.note", "A maré é pequena nesta costa e o vento pode pesar mais. Os níveis vêm de um modelo e erram perto das lagoas. Nunca use para navegar. ", credit));
+      el("p.note", where, "A maré é pequena nesta costa e o vento pode pesar mais. Os níveis vêm de um modelo e erram perto das lagoas. Nunca use para navegar. ", credit));
   }
-  const q = (await getJSON(`https://flood-api.open-meteo.com/v1/flood?${at}&daily=river_discharge&past_days=7&forecast_days=3`)).daily.river_discharge;
   if (mine !== run) return;
-  const now = q[7], before = q[0], size = v => num(v, v < 10 ? 1 : 0) + " m³/s";
+  const d = localDay(new Date()), today = h.day.indexOf(`${d.year}-${d.key}`), q = h.flow, now = q[today], before = q[today - 7], size = v => num(v, v < 10 ? 1 : 0) + " m³/s";
   if (now == null || before == null) return show("water", el("p.note", "Sem dados de rio para este ponto."));
   const pct = Math.round((now / before - 1) * 100);
   show("water", el("div.tiles", tile("Vazão do rio", size(now), "Maior rio em 5 km"),
       tile("Em uma semana", before < .05 ? "?" : Math.abs(pct) < 10 ? "Estável" : `${pct > 0 ? "Subiu" : "Baixou"} ${Math.abs(pct)}%`),
-      tile("Daqui a 2 dias", q[9] == null ? "?" : size(q[9]))),
-    el("p.note", "Estimativa de um modelo, não é medição. Barragens e arroios podem ser bem diferentes. ", credit));
+      tile("Daqui a 2 dias", q[today + 2] == null ? "?" : size(q[today + 2]))),
+    el("p.note", where, "Estimativa de um modelo, não é medição. Barragens e arroios podem ser bem diferentes. ", credit));
 }
 
 // ---------- rules
@@ -148,6 +166,7 @@ function ruleCard(r) {
 }
 
 async function stateAt(p) {
+  if (HOSTED) return inside(geo.near, p) || (!inside(geo.state, p) && nearest(spots, p)[0].km > 60) ? "outra região" : "Rio Grande do Sul";
   const a = about(p);
   try {
     const found = await cached(`uf:${a.lat},${a.lng}`, 365, async () =>
@@ -176,6 +195,7 @@ function showRules(p, uf) {
 
 // ---------- places
 
+const BIG = ["Porto Alegre", "Caxias do Sul", "Pelotas", "Santa Maria", "Passo Fundo", "Uruguaiana", "Rio Grande", "Torres", "Bagé", "Ijuí", "Erechim"];
 const key = p => `${p.type}:${p.name}:${p.town || ""}`;
 const RELEASE = {sim: ["good", "Dá para soltar"], talvez: ["warn", "Talvez dê para soltar"]};
 const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`;
@@ -192,7 +212,7 @@ function pondCard(p) {
   const notes = Object.assign(el("textarea"), {value: saved.get("nota:" + key(p)) || "", rows: 2, placeholder: "Preço que me passaram, melhor horário…"});
   const ok = el("small");
   notes.setAttribute("aria-label", `Minhas anotações sobre ${p.name}`);
-  notes.oninput = () => { ok.textContent = saved.set("nota:" + key(p), notes.value) ? "Salvo neste aparelho" : "Não foi possível salvar"; };
+  notes.oninput = () => { ok.textContent = saved.set("nota:" + key(p), notes.value) ? "Salvo" : "Não foi possível salvar"; log.noted(); };
   return el("details.place.pond", el("summary", el("b", p.name), el("span.sub", `${p.town}, ${dist(p)}`), el("span.tags", p.release && el("span." + RELEASE[p.release[0]][0], RELEASE[p.release[0]][1]), status, notes.value && el("span", "Com anotação"))),
     yours(log.place(key(p))),
     row("Soltar o peixe", p.release ? p.release[1] : el("i", "Não encontrado. Em muitos lugares todo peixe fisgado é cobrado e não volta: pergunte antes.")),
@@ -278,6 +298,11 @@ async function findMore() {
 // ---------- fish
 
 async function records(p, radius) {
+  if (HOSTED) {
+    const s = nearest(spots.filter(x => snapshot.fish[x.town]), p)[0];
+    if (!s || s.km > 60) throw new Error("no saved records");
+    return {...snapshot.fish[s.town], where: `50 km de ${s.town}`};
+  }
   const a = {lat: Math.round(p.lat * 20) / 20, lng: Math.round(p.lng * 20) / 20}, local = species.filter(s => s.native);
   return cached(`peixes:${a.lat.toFixed(2)},${a.lng.toFixed(2)},${radius}`, 30, async () => {
     const base = `https://api.gbif.org/v1/occurrence/search?limit=0&facet=speciesKey&facetLimit=100&geoDistance=${a.lat},${a.lng},${radius}km&`
@@ -336,7 +361,7 @@ function showFish() {
     out.push(el("h3", title));
     if (state.found === "loading") { out.push(el("p.note", "Buscando registros…")); continue; }
     const n = (s, k) => state.found?.[k][s.key] || 0, wild = species.filter(s => s.native && s.where.includes(t) && (!state.found || n(s, "all")));
-    const line = s => state.found ? `${n(s, "all")} registro${n(s, "all") > 1 ? "s" : ""} em até ${Math.min(state.radius, 50)} km, ${n(s, "recent")} desde 2010` : "Espécie do RS, sem consulta de registros agora";
+    const line = s => state.found ? `${n(s, "all")} registro${n(s, "all") > 1 ? "s" : ""} em até ${state.found.where || `${Math.min(state.radius, 50)} km`}, ${n(s, "recent")} desde 2010` : "Espécie do RS, sem consulta de registros agora";
     const free = wild.filter(s => !banned(s.id)).sort((a, b) => inSeason(b.months, month) - inSeason(a.months, month) || n(b, "recent") - n(a, "recent") || n(b, "all") - n(a, "all"));
     out.push(...free.map(s => fishCard(s, [t === "rio" && closed ? el("span.bad", "Defeso, com limites") : season(s)], line(s))),
       ...wild.filter(s => banned(s.id)).map(s => fishCard({...s, prefer: "", natural: "", artificial: "", how: banned(s.id).text}, [el("span.bad", "Soltar")], line(s))));
@@ -393,16 +418,23 @@ function locate() {
 }
 
 async function start() {
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("photos")).catch(e => console.warn("offline copy", e));
+  if (!HOSTED && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("photos")).catch(e => console.warn("offline copy", e));
   [ponds, spots, species, rules, weather] = await Promise.all([..."ponds spots species rules".split(" ").map(f => getJSON(f + ".json")),
     getJSON("weather.json").catch(() => ({spots: {}, built: 0}))]);
+  if (HOSTED) {
+    [snapshot, geo] = await Promise.all(["snapshot.json", "geo.json"].map(f => getJSON(f)));
+    $("me").hidden = $("start").hidden = $("find").hidden = true;
+    $("privacy").textContent = "Escolha uma cidade acima ou toque no mapa. Tempo, água e registros de peixes foram salvos junto com a página, com a data de cada um.";
+  }
   const towns = {};
   for (const x of [...ponds, ...spots]) towns[x.town] = x;   // open water last: its point is the town itself
   $("town").append(...Object.keys(towns).sort((a, b) => a.localeCompare(b, "pt")).map(t => new Option(t, t)));
   $("radius").value = state.radius;
-  map = openMap("map", (lat, lng) => { $("town").value = ""; go({lat, lng}); }, openPlace);
+  map = openMap("map", (lat, lng) => { $("town").value = ""; go({lat, lng}); }, openPlace, geo, [...spots].sort((a, b) => BIG.includes(b.town) - BIG.includes(a.town)));
   log = openLog({root: $("log"), el, saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
     places: () => [...ponds.map(x => ({...x, type: "pond"})), ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra],
+    ...(HOSTED ? {cloud: window.claude && connect, forecast: p => { const s = nearest(spots.filter(x => weather.spots[x.town]), p)[0]; return s?.km <= 90 ? weather.spots[s.town] : null; },
+      saveFile: async (filename, data) => { const d = await window.claude?.use("downloads"); if (!d) throw new Error("no downloads here"); await d.save({filename, data}); }} : {}),
     changed: () => { if (state.pos && state.found !== null) { showPlaces(); showFish(); } }});
   map.draw({places: ponds.map(x => ({...x, type: "pond"}))});
   $("me").onclick = $("start").onclick = locate;
@@ -420,4 +452,9 @@ async function start() {
   if (last) { state.pos = last; if (last.town) $("town").value = last.town; load(); }
 }
 
-start().catch(e => { console.error(e); $("status").textContent = "A página não carregou. Verifique a conexão e recarregue."; });
+// A new version of a page on claude.ai reloads it: come back to the same tab.
+start().then(() => {
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => ({tab: document.querySelector("nav [aria-current]")?.dataset.tab, catch: log.halfway()}));
+  hot?.ready?.(d => { if (d?.tab && state.pos) { tab(d.tab); log.resume(d.catch); } });
+}).catch(e => { console.error(e); $("status").textContent = "A página não carregou. Verifique a conexão e recarregue."; });

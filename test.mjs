@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import {canSwim, ids as models} from "./app/fish3d.js";
-import {merge, mine, patterns} from "./app/learn.js";
-import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, km, localDay, samePond, sky, turns} from "./app/lib.js";
+import {clean, merge, mine, patterns, sync} from "./app/learn.js";
+import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, samePond, sky, turns} from "./app/lib.js";
 
 const read = f => JSON.parse(readFileSync(new URL(`./app/${f}.json`, import.meta.url)));
 const ponds = read("ponds"), spots = read("spots"), species = read("species"), {rules, areas} = read("rules");
@@ -100,4 +100,22 @@ assert.deepEqual(merge([], copy).trips.map(t => t.id), ["t2", "t1"]);
 assert.equal(merge(two, copy).added, 0);
 assert.equal(merge([], {app: "pesca-rs", trips: [{id: "x", start: 5, end: 1, catches: []}, {id: 3}, null, "x"]}).added, 0);
 assert.throws(() => merge([], {trips: []}));
+
+// The same log on two devices
+const srv = (...docs) => new Map(docs.map(d => [d.id, d]));
+const a1 = {...trip(1, {n: 1}), rev: 10};
+assert.deepEqual(sync([], {}, srv(a1)).trips, [clean(a1)], "a new device gets the trip");
+assert.equal(sync([a1], {}, srv({...a1, rev: 9, notes: "old"})).news, false, "an older copy does not win");
+assert.equal(sync([{...a1}], {}, srv({...a1, rev: 11, notes: "new"})).trips[0].notes, "new");
+assert.deepEqual(sync([a1], {}, new Map()).trips, [a1], "missing on the server is not deleted here");
+assert.equal(sync([a1], {}, srv({id: "t1", gone: true, rev: 12})).trips.length, 0, "deleted on the other device");
+assert.equal(sync([], {t1: 12}, srv(a1)).trips.length, 0, "deleted here, not back from the server");
+assert.equal(sync([], {}, srv({id: "t1", rev: 5, start: "x"})).trips.length, 0);
+assert.equal(clean({...a1, end: null}).end, null);
+
+// The built-in map
+const geo = JSON.parse(readFileSync(new URL("./artifact/geo.json", import.meta.url)));
+for (const s of spots) assert.ok(!inside(geo.near, s), `${s.town} is outside the state on the map`);
+assert.ok(inside(geo.state, at("Santa Maria")) && !inside(geo.near, at("Porto Alegre")) && !inside(geo.state, {lat: -31.2, lng: -51.2}), "the lagoon is water");
+assert.ok(inside(geo.near, {lat: -27.6, lng: -50.3}) && inside(geo.near, {lat: -32.5, lng: -56}));
 console.log("ok");

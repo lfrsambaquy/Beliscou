@@ -87,6 +87,13 @@ export function turns(t, v, min = 0.1) {
 /** Index of the hour that contains `now`, or -1 when the forecast does not cover it. Times are Unix seconds. */
 export const hourIndex = (t, now) => t.findIndex(x => x * 1000 <= now && now < (x + 3600) * 1000);
 
+/** Is the point inside one of the polygons? Each is a list of rings of [lng, lat]; later rings are holes. */
+export const inside = (polygons, p) => polygons.some(rings => rings.reduce((hit, r) => {
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+    if ((r[i][1] > p.lat) !== (r[j][1] > p.lat) && p.lng < (r[j][0] - r[i][0]) * (p.lat - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) hit = !hit;
+  return hit;
+}, false));
+
 /** Places of one type inside the radius, nearest first; always at least the `least` nearest. */
 export function around(list, p, radius, least = 3) {
   const all = nearest(list, p, list.length);

@@ -73,15 +73,38 @@ export function mine(trips, {place, fish}) {
     bait: Object.entries(baits).sort((a, b) => b[1] - a[1])[0]?.[0] || "", biggest: Math.max(0, ...hits.map(c => c.cm || 0))};
 }
 
-/** Trips from a backup file, or an error. Unknown fields are dropped; a trip on the phone wins over the copy. */
+const num = v => typeof v === "number" && isFinite(v), str = v => typeof v === "string" ? v.slice(0, 2000) : "";
+/** A trip from outside this phone with only the fields the log knows, or null. A trip still going on has no end. */
+export function clean(t) {
+  if (!t || !str(t.id) || !num(t.start) || !(t.end === null || num(t.end) && t.end >= t.start) || !Array.isArray(t.catches)) return null;
+  const p = t.place, wx = ["temp", "wind", "hpa", "change", "rain"];
+  return {id: str(t.id), rev: num(t.rev) ? t.rev : 1, start: t.start, end: t.end, ...(t.draft ? {draft: true} : {}), natural: !!t.natural, artificial: !!t.artificial, notes: str(t.notes),
+    place: p && str(p.name) ? {name: str(p.name), key: str(p.key), ...(num(p.lat) && num(p.lng) ? {lat: p.lat, lng: p.lng} : {})} : null,
+    wx: t.wx && wx.every(k => num(t.wx[k])) ? Object.fromEntries(wx.map(k => [k, t.wx[k]])) : null,
+    catches: t.catches.filter(c => c && str(c.fish) && num(c.n) && c.n > 0).map(c => ({fish: str(c.fish), n: Math.round(c.n), bait: str(c.bait), kind: c.kind === "artificial" ? "artificial" : "natural",
+      kept: !!c.kept, ...(num(c.cm) ? {cm: c.cm} : {}), ...(num(c.at) ? {at: c.at} : {})}))};
+}
+const newest = (a, b) => b.start - a.start;
+
+/** Trips from a backup file, or an error. A trip already on the phone wins over the copy. */
 export function merge(here, file) {
   if (file?.app !== "pesca-rs" || !Array.isArray(file.trips)) throw new Error("not a backup");
-  const num = v => typeof v === "number" && isFinite(v), str = v => typeof v === "string" ? v.slice(0, 2000) : "", have = new Set(here.map(t => t.id));
-  const good = file.trips.filter(t => t && str(t.id) && num(t.start) && num(t.end) && t.end >= t.start && Array.isArray(t.catches) && !have.has(t.id)).map(t => ({
-    id: str(t.id), start: t.start, end: t.end, natural: !!t.natural, artificial: !!t.artificial, notes: str(t.notes),
-    place: t.place && str(t.place.name) ? {name: str(t.place.name), key: str(t.place.key), ...(num(t.place.lat) && num(t.place.lng) ? {lat: t.place.lat, lng: t.place.lng} : {})} : null,
-    wx: t.wx && ["temp", "wind", "hpa", "change", "rain"].every(k => num(t.wx[k])) ? {temp: t.wx.temp, wind: t.wx.wind, hpa: t.wx.hpa, change: t.wx.change, rain: t.wx.rain} : null,
-    catches: t.catches.filter(c => c && str(c.fish) && num(c.n) && c.n > 0).map(c => ({fish: str(c.fish), n: Math.round(c.n), bait: str(c.bait), kind: c.kind === "artificial" ? "artificial" : "natural",
-      kept: !!c.kept, ...(num(c.cm) ? {cm: c.cm} : {}), ...(num(c.at) ? {at: c.at} : {})}))}));
-  return {trips: [...here, ...good].sort((a, b) => b.start - a.start), added: good.length};
+  const have = new Set(here.map(t => t.id)), good = file.trips.map(clean).filter(t => t?.end && !t.draft && !have.has(t.id));
+  return {trips: [...here, ...good].sort(newest), added: good.length};
+}
+
+/** Takes in what another device saved. `server` is a Map of id to document; `gone` is {id: rev} of trips deleted here. */
+export function sync(here, gone, server) {
+  const trips = [...here], left = {...gone};
+  let news = false;
+  for (const [id, doc] of server) {
+    const i = trips.findIndex(t => t.id === id), rev = num(doc?.rev) ? doc.rev : 0;
+    if (rev <= Math.max(i < 0 ? 0 : trips[i].rev || 0, left[id] || 0)) continue;
+    if (doc.gone) { if (i >= 0) { trips.splice(i, 1); news = true; } left[id] = rev; continue; }
+    const t = clean(doc);
+    if (t?.id !== id) continue;
+    delete left[id]; news = true;
+    i < 0 ? trips.push(t) : Object.assign(trips[i], {draft: undefined}, t);   // same object: an open form keeps pointing at it
+  }
+  return {trips: trips.sort(newest), gone: left, news};
 }
