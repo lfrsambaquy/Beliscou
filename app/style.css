@@ -245,3 +245,18 @@ details.care { padding: 9px 12px; margin: 4px 0 10px; }
 .hands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .hands span { padding: 7px 4px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 14px; color: var(--soft); }
 .hands .on { background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600; }
+
+/* Best hours: taller is better, and the shape says it without the colour */
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; } .kinds .chip { flex: 1 1 auto; padding: 0 10px; font-size: .92rem; }
+.day { border-top: 1px solid var(--line); padding: 12px 0 2px; margin-top: 12px; } .day p { margin: 6px 0 0; }
+.dayhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .dayhead b { font-size: 1.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+.hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; align-items: end; height: 40px; margin-top: 8px; }
+.hours i, .key i { display: block; height: 6px; border-radius: 2px; background: var(--line); }
+.hours .good, .key .good { height: 22px; background: var(--rio); } .hours .best, .key .best { height: 36px; background: var(--main); }
+.hours .bad, .key .bad { height: 22px; background: repeating-linear-gradient(135deg, var(--stop) 0 2px, var(--stop-bg) 2px 5px); }
+.hours .past { opacity: .4; } .hours .now { box-shadow: 0 4px 0 -1px var(--card), 0 6px 0 -1px var(--ink); }
+.ticks { display: flex; justify-content: space-between; margin-top: 8px; font-size: .85rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.day .bad { color: var(--stop); } .day i.bad { color: inherit; }
+.key { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .9rem; color: var(--soft); } .key span { display: flex; align-items: flex-end; gap: 6px; } .key i { width: 10px; } .key .best { height: 20px; } .key .good, .key .bad { height: 13px; } .key .off { height: 5px; }
+.defeso { background: var(--check-bg); color: var(--check); border-radius: 12px; padding: 10px 12px; }
+#hours select { width: 100%; min-width: 0; }

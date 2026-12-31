@@ -3,7 +3,7 @@ import json, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HOURLY = dict(temp="temperature_2m", rain="precipitation", pop="precipitation_probability", wind="wind_speed_10m", gust="wind_gusts_10m",
-              dir="wind_direction_10m", hpa="pressure_msl", cloud="cloud_cover")
+              dir="wind_direction_10m", hpa="pressure_msl", cloud="cloud_cover", code="weather_code")
 
 
 def get(url, params):
@@ -30,7 +30,11 @@ def sea(s):
 
 
 def river(s):
-    d = get("https://flood-api.open-meteo.com/v1/flood", dict(latitude=s["lat"], longitude=s["lng"], daily="river_discharge", past_days=8, forecast_days=10))["daily"]
+    # The cells around too, as cellsAround() in app/lib.js: the town's own may hold only a stream
+    cells = [(round(s["lat"] + a, 3), round(s["lng"] + b, 3)) for a in (-.05, 0, .05) for b in (-.05, 0, .05)]
+    found = get("https://flood-api.open-meteo.com/v1/flood", dict(latitude=",".join(str(c[0]) for c in cells), longitude=",".join(str(c[1]) for c in cells),
+        daily="river_discharge", past_days=8, forecast_days=10))
+    d = max((x["daily"] for x in found), key=lambda d: sum(v or 0 for v in d["river_discharge"]))
     return dict(day=d["time"], flow=d["river_discharge"])
 
 

@@ -58,6 +58,7 @@ Pesque e pague ponds.
 | `src` | Source of the bait advice. Without it the app says it is general guidance |
 | `photo` | `[author, licence, iNaturalist photo id]` |
 | `looks` | `body`, `tail` and `marks` for "Que peixe é?", the most typical value first. The values are those of `QUESTIONS` in `identify.js` |
+| `hour` | When it is active. `best`: `noite`, `dia`, `manha`, `lusco` (dawn and dusk) or `calor`; `say`, one sentence; `src`, `[[label, url], ...]`; `muddy`: also out by day in muddy water. Only from a source. Without it `habit()` in `hours.js` reads `when` and the app says it is general guidance. FishBase was read; the others are known from search summaries only |
 | `tell` | One sentence with the sign that sets it apart |
 | `care` | How to hold it. `kind`: `ferrao`, `dentes`, `corte`, `espinhos` or `calmo` (nothing to fear), which sets the word and colour; `say`, one line; `hold`, what to do; `src`: a key of `SOURCES` in `care.js`. `fb` (FishBase) backs only the number of spines. Without it the app shows no source |
 | `min` | Smallest legal size: `cm`, total length; `src`, `[label, url]`; `note`. Only from a source. Without it the card says none was found |

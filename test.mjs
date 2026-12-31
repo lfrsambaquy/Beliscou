@@ -3,7 +3,8 @@ import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {ids as baitModels, size} from "./app/bait3d.js";
 import {canSwim, ids as models} from "./app/fish3d.js";
 import {clean, merge, mine, patterns, sync} from "./app/learn.js";
-import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, nearestOn, samePond, sky, turns} from "./app/lib.js";
+import {habit, moonTable, plan, river, stretches, tide} from "./app/hours.js";
+import {activeRules, areasAt, around, cellsAround, coastKm, daysSince, hourIndex, inSeason, inside, km, largest, localDay, nearestOn, samePond, sky, turns} from "./app/lib.js";
 
 const read = f => JSON.parse(readFileSync(new URL(`./app/${f}.json`, import.meta.url)));
 const ponds = read("ponds"), spots = read("spots"), waters = read("waters"), dams = read("dams"), species = read("species"), {rules, areas} = read("rules");
@@ -32,6 +33,8 @@ assert.equal(localDay(new Date("2027-01-01T01:00:00Z")).key, "12-31");
 assert.equal(daysSince("2026-12-29", new Date("2027-01-02T12:00:00-03:00")), 4);
 assert.deepEqual(turns([0, 1, 2, 3, 4], [1, 3, 2, 0, 1]).map(x => [x.t, x.high]), [[1, true], [3, false]]);
 assert.deepEqual(turns([0, 1, 2], [null, 1, null]), []);
+assert.deepEqual(largest([{daily: {time: ["a"], river_discharge: [9.3]}}, {daily: {time: ["b"], river_discharge: [10813]}}, {daily: {time: ["c"], river_discharge: [null]}}]), {day: ["b"], flow: [10813]});
+assert.ok(cellsAround({lat: -29.75, lng: -57.08}).length === 9 && cellsAround({lat: -29.75, lng: -57.08}).some(c => c.lat === -29.7 && c.lng === -57.13));
 // Real sea levels at Tramandaí on 2026-12-29: small ripples must not count as tides
 const sea = [-0.25, -0.22, -0.12, -0.1, -0.16, -0.22, -0.21, -0.16, -0.1, -0.06, -0.03, -0.02, -0.02, 0.0, 0.07, 0.12, 0.07, -0.04, -0.12, -0.15,
   -0.16, -0.17, -0.17, -0.16, -0.17, -0.17, -0.11, -0.02, 0.0, -0.06, -0.11, -0.1, -0.07, -0.03, 0.03, 0.1, 0.14, 0.14, 0.18, 0.25, 0.29, 0.22, 0.09];
@@ -94,6 +97,31 @@ for (const b of baits) {
   const m = size(b.id);
   assert.ok(m.whole && m.points < 65536 && m.reach > .5 && m.reach < 1, `${b.id}: model`);
 }
+// Best hours: a night fish at night, a day fish by day, no storm, no river rising fast, and the reasons behind the order
+{
+  const p = at("Porto Alegre"), H = 36e5, now = +new Date("2026-07-10T03:00:00Z"), t = [...Array(72).keys()].map(h => now / 1000 + h * 3600), flat = v => t.map(() => v), f = id => species.find(x => x.id === id);
+  const calm = {t, temp: t.map((x, i) => 12 + 6 * Math.sin((i % 24 - 8) / 24 * 2 * Math.PI)), rain: flat(0), wind: flat(8), gust: flat(15), code: flat(1)}, hourOf = ms => (ms - now) / H % 24;
+  const run = x => plan({kind: "pp", p, now, w: calm, ...x}), good = d => d.cells.filter(c => c.level === "good" || c.level === "best").map(c => hourOf(c.t));
+  for (const s of species) assert.ok(["noite", "dia", "manha", "lusco", "calor"].includes(habit(s)) && (!s.hour || s.hour.say && s.hour.src.length && s.hour.src.every(x => /^https:/.test(x[1]))), s.id);
+  assert.equal(habit(f("cascudo")), "noite"); assert.equal(habit(f("lambari")), "dia"); assert.equal(habit(f("truta")), "manha"); assert.equal(habit(undefined), "lusco");
+  assert.deepEqual(good(run({fish: undefined})[0]), [6, 7, 8, 16, 17, 18]);
+  assert.ok(good(run({fish: f("traira")})[0]).includes(23) && !good(run({fish: f("traira")})[0]).includes(12));
+  assert.deepEqual(good(run({fish: f("traira"), daylight: true})[0]), [7, 8, 16, 17]);   // sunrise 7:20, sunset 17:40
+  assert.ok(good(run({fish: f("lambari")})[0]).includes(12) && !good(run({fish: f("lambari")})[0]).includes(2) && Math.max(...good(run({fish: f("truta")})[0])) < 12);
+  assert.deepEqual(good(run({fish: f("tambaqui")})[0]), [12, 13, 14, 15, 16]);   // a cold day: only its warm hours
+  const day = run({fish: undefined})[1]; assert.ok(day.best && (day.best.to - day.best.from) / H === 3 && day.cells.filter(c => c.level === "best").length === 3);
+  const storm = {...calm, code: t.map((x, i) => i >= 5 && i < 10 ? 95 : 1)}; assert.equal(hourOf(run({w: storm})[0].best.from), 16); assert.equal(run({w: storm})[0].cells[7].level, "bad");
+  assert.equal(run({now: now + 23 * H})[0].best, undefined);   // nothing is recommended in the past
+  const flow = (...v) => ({day: ["2026-07-08", "2026-07-09", "2026-07-10"], flow: v}), rio = (w, id) => run({kind: "rio", water: w, fish: f(id)})[0];
+  assert.equal(river(flow(10, 12, 20), now).name, "subindo rápido"); assert.equal(river(flow(10, 9, 8), now).name, "baixando"); assert.equal(river(flow(10, 10, 10.5), now).name, "estável"); assert.equal(river(flow(null, 1, 2), now), null);
+  assert.ok(!good(rio(flow(10, 12, 20), "traira")).length && !rio(flow(10, 12, 20), "traira").best && rio(flow(10, 12, 20), "jundia").best && good(rio(flow(10, 12, 20), "jundia")).includes(12) && rio(flow(10, 10, 10), "traira").best);
+  const sea = {time: t, sea_level_height_msl: t.map((x, i) => i % 24 > 14 && i % 24 < 20 ? .1 * (i % 24) : 0)};
+  assert.equal(hourOf(run({kind: "mar", water: sea})[0].best.from), 16); assert.equal(tide(sea, t[2] + 60), 0); assert.equal(tide(sea, t[16] + 60), 1);
+  assert.ok(run({w: null}).every(d => d.best) && stretches(run({w: null})[0].cells).length === 2);
+  const moon = moonTable(now, p); assert.ok(moon.filter(x => x.major).length >= 1 && moon.filter(x => x.major).length <= 3 && moon.every(x => x.to - x.from === (x.major ? 2 : 1) * H));
+  const rise = sky(new Date(now + 12 * H), p).moonrise; if (rise) assert.ok(moon.some(x => !x.major && Math.abs((x.from + x.to) / 2 - rise) < 12 * 6e4), "a minor is at moonrise");
+}
+
 // Working a bait: every artificial one has its film, which stays in the water, never jumps and says something at each step
 const {WORK, film} = await import("./app/work.js"), {size: sceneSize} = await import("./app/work3d.js");
 assert.deepEqual(Object.keys(WORK).sort(), baits.filter(b => b.kind === "artificial").map(b => b.id).sort());

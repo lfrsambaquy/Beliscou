@@ -23,6 +23,9 @@ flowchart LR
   app --> work3d[work3d.js]
   app --> work
   work3d --> work[work.js]
+  app --> hourcard[hourcard.js]
+  hourcard --> hours[hours.js]
+  hours --> lib
   work3d --> bait3d
   work3d --> stage3d
   app --> guide[guide.js]
@@ -70,6 +73,8 @@ flowchart LR
 | `app/identify.js` | "Que peixe é?": the questions, `rank()` and its page |
 | `app/work.js` | How each artificial bait is worked: moves, texts, and `film()`, which gives its place at any second. No drawing |
 | `app/work3d.js` | The water from the side: bait, rod, line, path and fish, with the step buttons |
+| `app/hours.js` | The best hours: when a fish is active, how the river and tide move, which stretch wins. Pure functions |
+| `app/hourcard.js` | The "Melhores horas" card: three days as bars, with the reasons |
 | `app/bait3d.js` | The 24 bait models; the live fish borrows the lambari of `fish3d.js` |
 | `app/sw.js` | Offline copy, GitHub Pages only |
 | `build.py` | Builds `site/` |
@@ -104,7 +109,7 @@ Only the GitHub build calls these from the phone. All positions but the map tile
 |---|---|---|
 | Open-Meteo forecast | Weather here, and the weather of a trip | 1 hour; for good inside a trip |
 | Open-Meteo archive | Weather of a trip older than 85 days | For good inside the trip |
-| Open-Meteo marine, flood | Sea within 15 km of the beach, else the largest river within 5 km | No |
+| Open-Meteo marine, flood | Sea within 15 km of the beach, else the largest river in the model cells around, some 8 km | No |
 | GBIF | Is this point in the state? | 365 days |
 | GBIF | Fish records around the point | 30 days |
 | Overpass (OpenStreetMap) | More places, only when asked | 30 days |

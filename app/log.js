@@ -297,7 +297,7 @@ export function openLog({root, el, sheet, care, measure, which, saved, species, 
   draw(); weatherForAll();
   cloud?.({changed: receive, status: s => { if (s === kept) return; kept = s; if (!live() && !form && !open && !root.contains(document.activeElement)) draw(); }}).then(a => { account = a; send(); }).catch(() => { kept = "local"; });
   if (cloud) addEventListener("online", send);
-  const page = {draw, begin, live: () => !!live(), place: key => mine(done(), {place: key}), fish: id => mine(done(), {fish: id}), noted: () => keepAll(),
+  const page = {draw, begin, live: () => !!live(), place: key => mine(done(), {place: key}), hour: () => patterns(done()).find(x => x.factor === "Horário"), fish: id => mine(done(), {fish: id}), noted: () => keepAll(),
     // A catch not saved yet, for the page to put back after a reload.
     halfway: () => form,
     resume(d) {

@@ -188,6 +188,23 @@ async function trip(browser, {device, places, dark}) {
     await fits(name); await shot(name);
   }
 
+  // Best hours: three days for a fish, opened from its card
+  await $("[data-tab=fish]").tap();
+  const fishCard = $("#fish details[data-id=traira]").first();
+  await fishCard.locator("summary").first().tap();
+  await fishCard.locator("button:text-is('Ver as melhores horas')").tap();
+  assert.equal(await $("#hourfish").inputValue(), "traira");
+  assert.ok(await $("#hours .day").count() === 3 && await $("#hours .hours i").count() === 72);
+  const lit = () => $("#hours .day").nth(1).locator(".good, .best").count(), byDay = await lit();
+  await $("#hours .check input").tap();
+  assert.ok(await lit() > byDay, "a night fish has more hours without the daylight filter");
+  assert.match(await $("#hours .day").nth(1).innerText(), /\d+h às \d+h/);
+  await $("#hours .chip:text-is('Rio e lagoa')").tap();
+  await fits("Best hours"); await $("#hours").scrollIntoViewIfNeeded(); await shot("hours");
+  for (const s of await $("#hours details summary").all()) await s.tap();
+  await fits("Best hours, explained");
+  await $("[data-tab=where]").tap();
+
   // A river: its fish on the card, and each one opens its baits
   await $("[data-filter=rio]").tap();
   const river = $("#list details").first();

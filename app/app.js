@@ -1,10 +1,11 @@
-import {activeRules, areasAt, around, coastKm, daysSince, hourIndex, inSeason, inside, km, localDay, nearest, nearestOn, samePond, sky, turns} from "./lib.js";
+import {activeRules, areasAt, around, cellsAround, coastKm, daysSince, hourIndex, inSeason, inside, km, largest, localDay, nearest, nearestOn, samePond, sky, turns} from "./lib.js";
 import {connect} from "./cloud.js";
 import {show as showBait} from "./bait3d.js";
 import {canSwim, swim} from "./fish3d.js";
 import {careBox, dangerTag} from "./care.js";
 import {openLog} from "./log.js";
 import {openGuide} from "./guide.js";
+import {openHours} from "./hourcard.js";
 import {askFish} from "./identify.js";
 import {showKnots} from "./knot3d.js";
 import {openMap} from "./map.js";
@@ -25,7 +26,7 @@ const state = {pos: null, radius: saved.get("radius") || 50, filter: "all", plac
 // On claude.ai the page may not call other sites or ask for the position: build.py --artifact ships that data beside it.
 const HOSTED = !!document.querySelector("meta[name=hosted]");
 let snapshot, geo;
-let ponds, spots, waters, dams, species, baits, rules, weather, map, log, guide, run = 0;
+let ponds, spots, waters, dams, species, baits, rules, weather, map, log, guide, best, run = 0;
 
 /** el("p.note", "text", child, ...): text is always inserted as text, never as HTML. */
 function el(tag, ...kids) {
@@ -64,10 +65,10 @@ async function cached(key, days, load) {
 
 async function openMeteo(p) {
   const q = new URLSearchParams({latitude: p.lat, longitude: p.lng, timeformat: "unixtime", timezone: "America/Sao_Paulo", forecast_days: 3,
-    hourly: "temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,cloud_cover"});
+    hourly: "temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,cloud_cover,weather_code"});
   const h = (await getJSON("https://api.open-meteo.com/v1/forecast?" + q)).hourly;
   return {t: h.time, temp: h.temperature_2m, rain: h.precipitation, pop: h.precipitation_probability, wind: h.wind_speed_10m,
-    gust: h.wind_gusts_10m, dir: h.wind_direction_10m, hpa: h.pressure_msl, cloud: h.cloud_cover};
+    gust: h.wind_gusts_10m, dir: h.wind_direction_10m, hpa: h.pressure_msl, cloud: h.cloud_cover, code: h.weather_code};
 }
 
 async function findWeather(p) {
@@ -140,26 +141,24 @@ async function waterAt(p) {
   }
   const a = about(p), at = `latitude=${a.lat}&longitude=${a.lng}`;
   if (coast) return (await getJSON(`https://marine-api.open-meteo.com/v1/marine?${at}&hourly=sea_level_height_msl,sea_surface_temperature,wave_height&timeformat=unixtime&forecast_days=3`)).hourly;
-  const d = (await getJSON(`https://flood-api.open-meteo.com/v1/flood?${at}&daily=river_discharge&past_days=8&forecast_days=3`)).daily;
-  return {day: d.time, flow: d.river_discharge};
+  const cells = cellsAround(a);
+  return largest(await getJSON(`https://flood-api.open-meteo.com/v1/flood?latitude=${cells.map(c => c.lat)}&longitude=${cells.map(c => c.lng)}&daily=river_discharge&past_days=8&forecast_days=3`));
 }
 
-async function showWater(p, mine) {
-  const h = await waterAt(p), credit = link("Open-Meteo", "https://open-meteo.com/"), where = h.town ? `Dados de ${h.town}. ` : "";
+function showWater(h) {
+  const credit = link("Open-Meteo", "https://open-meteo.com/"), where = h.town ? `Dados de ${h.town}. ` : "";
   if (h.time) {
     const i = hourIndex(h.time, Date.now());
-    if (mine !== run) return;
     if (i < 0 || h.wave_height[i] == null) return show("water", el("p.note", "Sem dados do mar para este ponto."));
     const next = turns(h.time, h.sea_level_height_msl).filter(x => x.t * 1000 > Date.now()).slice(0, 2), sea = h.sea_surface_temperature[i];
     return show("water", el("div.tiles", tile("Mar", sea == null ? "?" : `${num(sea)}°C`), tile("Ondas", `${num(h.wave_height[i], 1)} m`),
         ...next.map(x => tile(x.high ? "Maré alta" : "Maré baixa", hhmm(x.t * 1000), `${dayName(x.t * 1000)}, cerca de ${num(x.v, 1)} m`))),
       el("p.note", where, "A maré é pequena nesta costa e o vento pode pesar mais. Os níveis vêm de um modelo e erram perto das lagoas. Nunca use para navegar. ", credit));
   }
-  if (mine !== run) return;
   const d = localDay(new Date()), today = h.day.indexOf(`${d.year}-${d.key}`), q = h.flow, now = q[today], before = q[today - 7], size = v => num(v, v < 10 ? 1 : 0) + " m³/s";
   if (now == null || before == null) return show("water", el("p.note", "Sem dados de rio para este ponto."));
   const pct = Math.round((now / before - 1) * 100);
-  show("water", el("div.tiles", tile("Vazão do rio", size(now), "Maior rio em 5 km"),
+  show("water", el("div.tiles", tile("Vazão do rio", size(now), "Maior rio perto"),
       tile("Em uma semana", before < .05 ? "?" : Math.abs(pct) < 10 ? "Estável" : `${pct > 0 ? "Subiu" : "Baixou"} ${Math.abs(pct)}%`),
       tile("Daqui a 2 dias", q[today + 2] == null ? "?" : size(q[today + 2]))),
     el("p.note", where, "Estimativa de um modelo, não é medição. Barragens e arroios podem ser bem diferentes. ", credit));
@@ -380,7 +379,9 @@ function fishCard(s, tags, where) {
     careBox(s, {el, link, hurt: guide.hurt}), you.n > 0 && el("p.yours", `Você já pegou ${you.n}${you.biggest ? `, o maior com ${you.biggest} cm` : ""}${you.bait ? `, mais com ${you.bait}` : ""}.`),
     row("Come", s.eats), row("Melhor isca", s.prefer && {natural: "Natural", artificial: "Artificial", ambas: "As duas funcionam"}[s.prefer]),
     row("Naturais", s.natural, baitPicks(s, "natural")), row("Artificiais", s.artificial, baitPicks(s, "artificial")), row("Como pescar", s.how),
-    !banned(s.id) && sizeRow(s), row("Quando", s.when && `${s.months[0] === 1 && s.months[1] === 12 ? "Ano todo" : `De ${month(s.months[0])} a ${month(s.months[1])}`}, melhor: ${s.when}`),
+    !banned(s.id) && sizeRow(s), row("Quando", s.when && `${s.months[0] === 1 && s.months[1] === 12 ? "Ano todo" : `De ${month(s.months[0])} a ${month(s.months[1])}`}, melhor: ${s.when}`,
+      Object.assign(el("button.pick", "Ver as melhores horas"), {onclick: () => { best.fish(s.id); tab("weather"); }})),
+    row("Horas", s.hour?.say),
     row("Onde", where), el("p.note", el("i", s.sci), s.native ? "" : ". Não é nativo do RS: não solte em rios", ". ",
       ...(s.src ? ["Fonte: ", link(...s.src)] : ["Orientação geral, sem estudo local."])));
   card.dataset.id = s.id;
@@ -492,6 +493,7 @@ function tab(name) {
   $("release").hidden = $("filters").hidden || !["all", "pond"].includes(state.filter);
   $("count").hidden = name !== "where"; $("bar").hidden = $("filters").hidden;
   if (name === "log") log.draw();
+  if (name === "weather") best?.draw();   // the hour may have passed since
   window.scrollTo(0, 0);
   if (name === "where") map.resize();
 }
@@ -518,8 +520,12 @@ function load() {
   for (const id of ["now", "weather", "water"]) show(id, el("span.note", "Carregando…"));
   showPlaces(); map.fit(state); showFish(); showSky(p); showRules(p, "Rio Grande do Sul");
   stateAt(p).then(uf => { if (mine === run && uf !== "Rio Grande do Sul") { state.force = []; showRules(p, uf); showFish(); } });
-  safe(["now", "weather"], "Tempo", findWeather(p).then(x => mine === run && showWeather(x)));
-  safe(["water"], "Dados da água", showWater(p, mine));
+  best.place(p, coastKm(p) <= 15);
+  const wx = findWeather(p), water = waterAt(p);
+  safe(["now", "weather"], "Tempo", wx.then(x => mine === run && showWeather(x)));
+  safe(["water"], "Dados da água", water.then(x => mine === run && showWater(x)));
+  wx.catch(() => null).then(x => mine === run && best.weather(x?.w));
+  water.catch(() => null).then(x => mine === run && best.water(x));
   records(p, Math.min(state.radius, 50)).catch(() => null).then(x => { if (mine === run) { state.found = x; showFish(); } });
 }
 
@@ -557,6 +563,7 @@ async function start() {
     ...(HOSTED ? {cloud: window.claude && connect, forecast: p => { const s = nearest(spots.filter(x => weather.spots[x.town]), p)[0]; return s?.km <= 90 ? weather.spots[s.town] : null; },
       saveFile: async (filename, data) => { const d = await window.claude?.use("downloads"); if (!d) throw new Error("no downloads here"); await d.save({filename, data}); }} : {}),
     changed: () => { fishing(); if (state.pos && state.found !== null) { showPlaces(); showFish(); } }});
+  best = openHours($("hours"), {el, link, species, banned, inSeason, month: () => localDay(new Date()).month, saved, num, hhmm, dayName, closed: () => state.force.some(r => r.from), toRules: () => tab("rules"), yours: log.hour});
   map.draw({places: ponds.map(x => ({...x, type: "pond"}))});
   $("me").onclick = $("start").onclick = locate;
   $("find").onclick = findMore;

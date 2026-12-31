@@ -22,7 +22,9 @@ Newest at the bottom of each group. To reverse one, add a line saying what chang
 
 **Releasing fish matters.** Fish are not taken home, so there is a filter for ponds that allow release. It needs a source: many ponds charge for every fish caught.
 
-**No fishing score.** Rivals show one from the moon and weather. A [2023 study](https://link.springer.com/article/10.1007/s42452-023-05379-8) found that popular solunar tables did not predict trout catches, and air temperature did better. [Another](https://pmc.ncbi.nlm.nih.gov/articles/PMC4037224/) found about 5% more muskellunge near the full and new moon. So the moon is shown as information, and your own trips decide what works.
+**Best hours, but no fishing score.** Rivals give a score from 0 to 100 made from the moon, the tide and a method they do not explain. "Melhores horas" names hours and says why, in this order: when that fish is active, then low light, little wind and rain, and a moving tide at sea. Heavy rain, gusts from 50 km/h and thunder are marked to avoid. A river up 30% in two days has no best hour, except for jundiá, which also comes out by day in muddy water: high flow meant fewer bass caught in some [Wisconsin rivers](https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/Pubs_2014GuidetotheFuture.pdf), and the bank is dangerous. These limits are our choice, not from a study.
+
+**The moon table is shown, not used.** A [2023 study](https://link.springer.com/article/10.1007/s42452-023-05379-8) found that popular solunar tables did not predict trout catches, and air temperature did better. [Another](https://pmc.ncbi.nlm.nih.gov/articles/PMC4037224/) found about 5% more muskellunge near the full and new moon. Anglers know the table from other apps, so it is there to compare, closed and with that warning. Your own trips decide what works.
 
 **The log must admit it does not know.** With few trips, luck looks like a pattern. The log compares with shuffled trips and says when something may be chance. See [How it learns](beliscou-architecture.md#how-it-learns).
 

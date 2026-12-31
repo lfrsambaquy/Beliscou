@@ -86,6 +86,14 @@ export function turns(t, v, min = 0.1) {
   return out;
 }
 
+/** The model gives each cell of about 5 km its own river, so a town may get a stream instead of the river beside it: ask for the cells around too. */
+export const cellsAround = p => [-.05, 0, .05].flatMap(a => [-.05, 0, .05].map(b => ({lat: +(p.lat + a).toFixed(3), lng: +(p.lng + b).toFixed(3)})));
+/** The largest river of some answers of the flood service, as {day, flow}. */
+export function largest(answers) {
+  const total = x => (x.daily?.river_discharge || []).reduce((n, v) => n + (v || 0), 0), top = [...answers].sort((a, b) => total(b) - total(a))[0];
+  return {day: top.daily.time, flow: top.daily.river_discharge};
+}
+
 /** Index of the hour that contains `now`, or -1 when the forecast does not cover it. Times are Unix seconds. */
 export const hourIndex = (t, now) => t.findIndex(x => x * 1000 <= now && now < (x + 3600) * 1000);
 
