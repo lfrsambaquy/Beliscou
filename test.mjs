@@ -112,9 +112,9 @@ for (const b of baits) {
   const day = run({fish: undefined})[1]; assert.ok(day.best && (day.best.to - day.best.from) / H === 3 && day.cells.filter(c => c.level === "best").length === 3);
   const storm = {...calm, code: t.map((x, i) => i >= 5 && i < 10 ? 95 : 1)}; assert.equal(hourOf(run({w: storm})[0].best.from), 16); assert.equal(run({w: storm})[0].cells[7].level, "bad");
   assert.equal(run({now: now + 23 * H})[0].best, undefined);   // nothing is recommended in the past
-  const flow = (...v) => ({day: ["2026-07-08", "2026-07-09", "2026-07-10"], flow: v}), rio = (w, id) => run({kind: "rio", water: w, fish: f(id)})[0];
-  assert.equal(river(flow(10, 12, 20), now).name, "subindo rápido"); assert.equal(river(flow(10, 9, 8), now).name, "baixando"); assert.equal(river(flow(10, 10, 10.5), now).name, "estável"); assert.equal(river(flow(null, 1, 2), now), null);
-  assert.ok(!good(rio(flow(10, 12, 20), "traira")).length && !rio(flow(10, 12, 20), "traira").best && rio(flow(10, 12, 20), "jundia").best && good(rio(flow(10, 12, 20), "jundia")).includes(12) && rio(flow(10, 10, 10), "traira").best);
+  const flow = (...v) => ({day: ["2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10"], flow: v}), rio = (w, id) => run({kind: "rio", water: w, fish: f(id)})[0];
+  assert.equal(river(flow(10, 10, 12, 20), now).name, "subindo rápido"); assert.equal(river(flow(10, 10, 9, 8), now).name, "baixando"); assert.equal(river(flow(10, 10, 10, 11.4), now).name, "estável"); assert.equal(river(flow(10, 10, 10, 11.6), now).name, "subindo"); assert.equal(river(flow(null, 1, 1, 2), now), null);
+  assert.ok(!good(rio(flow(10, 10, 12, 20), "traira")).length && !rio(flow(10, 10, 12, 20), "traira").best && rio(flow(10, 10, 12, 20), "jundia").best && !good(rio(flow(10, 10, 12, 20), "jundia")).includes(12) && rio(flow(10, 10, 10, 10), "traira").best);
   const sea = {time: t, sea_level_height_msl: t.map((x, i) => i % 24 > 14 && i % 24 < 20 ? .1 * (i % 24) : 0)};
   assert.equal(hourOf(run({kind: "mar", water: sea})[0].best.from), 16); assert.equal(tide(sea, t[2] + 60), 0); assert.equal(tide(sea, t[16] + 60), 1);
   assert.ok(run({w: null}).every(d => d.best) && stretches(run({w: null})[0].cells).length === 2);

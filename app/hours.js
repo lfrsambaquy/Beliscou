@@ -3,7 +3,7 @@ import {hourIndex, localDay, turns} from "./lib.js";
 import * as Sun from "./vendor/suncalc.js";
 
 const H = 36e5;
-export const RISING = .3;   // a river up 30% in two days
+export const RISING = .3;   // a river up 30% in three days
 const midnight = ms => { const d = localDay(new Date(ms)); return +new Date(`${d.year}-${d.key}T00:00:00-03:00`); };
 const dayKey = ms => { const d = localDay(new Date(ms)); return `${d.year}-${d.key}`; };
 
@@ -13,12 +13,12 @@ export function habit(f) {
   return f?.hour?.best || (/noite/.test(w) ? "noite" : /quente/.test(w) ? "calor" : /manhã/.test(w) ? "manha" : /\bdia\b/.test(w) ? "dia" : "lusco");
 }
 
-/** How the river changes: against two days before. Null without numbers for that day. */
+/** How the river changes: against three days before; within 15% it is steady, as in the Wisconsin study named in the decisions note. Null without numbers for that day. */
 export function river(water, ms) {
-  const i = water?.day?.indexOf(dayKey(ms)) ?? -1, now = water?.flow?.[i], before = water?.flow?.[i - 2];
-  if (i < 2 || now == null || !(before >= .05)) return null;
+  const i = water?.day?.indexOf(dayKey(ms)) ?? -1, now = water?.flow?.[i], before = water?.flow?.[i - 3];
+  if (i < 3 || now == null || !(before >= .05)) return null;
   const change = now / before - 1;
-  return {change, now, fast: change >= RISING, name: change >= RISING ? "subindo rápido" : change >= .1 ? "subindo" : change <= -.1 ? "baixando" : "estável"};
+  return {change, now, fast: change >= RISING, name: change >= RISING ? "subindo rápido" : change >= .15 ? "subindo" : change <= -.15 ? "baixando" : "estável"};
 }
 
 /** Is the sea level moving? 1 rising, -1 falling, 0 near a turn or without numbers. */
@@ -38,7 +38,7 @@ export function plan({fish, kind, p, now, w, water, daylight, days = 3}) {
   const first = midnight(now), want = habit(fish), out = [];
   for (let d = 0; d < days; d++) {
     const start = first + d * 24 * H, sun = Sun.getTimes(new Date(start + 12 * H), p.lat, p.lng, 0, -180), rise = +sun.sunrise, set = +sun.sunset;
-    const flow = kind === "rio" ? river(water, start + 12 * H) : null, muddy = flow?.fast && fish?.hour?.muddy, cells = [];
+    const flow = kind === "rio" ? river(water, start + 12 * H) : null, cells = [];
     for (let h = 0; h < 24; h++) {
       const t = start + h * H, mid = t + H / 2, i = w ? hourIndex(w.t, mid) : -1, low = Math.abs(mid - rise) < 1.5 * H || Math.abs(mid - set) < 1.5 * H, night = mid < rise || mid >= set;
       cells.push({t, low, night, edge: mid < 12 * H + start ? "amanhecer" : "anoitecer", past: t + H <= now, temp: i < 0 ? null : w.temp[i], wind: i < 0 ? null : w.wind[i], rain: i < 0 ? null : w.rain[i] || 0,
@@ -47,7 +47,7 @@ export function plan({fish, kind, p, now, w, water, daylight, days = 3}) {
     const known = cells.filter(c => c.temp != null), cool = known.length > 12 && known.reduce((n, c) => n + c.temp, 0) / known.length < 20;
     const warm = new Set([...known].sort((a, b) => b.temp - a.temp).slice(0, 5));
     for (const c of cells) {
-      const active = want === "noite" ? c.night || c.low || muddy : want === "calor" && cool ? warm.has(c) : want === "lusco" ? c.low : !c.night && (want !== "manha" || c.edge === "amanhecer");
+      const active = want === "noite" ? c.night || c.low : want === "calor" && cool ? warm.has(c) : want === "lusco" ? c.low : !c.night && (want !== "manha" || c.edge === "amanhecer");
       c.level = c.bad ? "bad" : active && !(daylight && c.dark) ? "good" : "off";
       c.score = (c.low ? .5 : 0) + (c.moving ? 1 : 0) - (c.rain > .3 ? 1 : 0) - (c.wind ?? 10) / 20;
     }

@@ -5,7 +5,7 @@ Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1
 ## 2026-12-31
 
 ### Added
-- "Melhores horas" at the top of the Tempo tab: the best hours of three days for a place, a kind of water and a fish, with the reasons, the hours to avoid, the river trend or the tide, and what your log says. Every fish card opens it.
+- "Melhores horas" at the top of the Tempo tab: the best hours of three days for a place, a kind of water and a fish, with the reasons, the hours to avoid, the river trend or the tide, and what your log says. Every fish card opens it. Checked against the studies: jundiá, catfish and corvina were corrected, and the river is now compared with three days before.
 
 ### Fixed
 - River flow beside large rivers. At Uruguaiana the app read a stream of 9 m³/s instead of the Rio Uruguai, because the model gives one river to each 5 km cell and only one cell was asked for.
