@@ -74,12 +74,27 @@ export function mine(trips, {place, fish}) {
     bait: Object.entries(baits).sort((a, b) => b[1] - a[1])[0]?.[0] || "", biggest: Math.max(0, ...hits.map(c => c.cm || 0))};
 }
 
+/** Every place you rated or wrote about, by key: {place, mean, n, visits}. The best first. `place` has the newest known position. */
+export function ratings(trips) {
+  const out = new Map();
+  for (const t of [...trips].sort((a, b) => b.start - a.start)) {
+    if (!t.place?.key) continue;
+    const r = out.get(t.place.key) || {place: {...t.place}, mean: 0, n: 0, visits: []};
+    if (r.place.lat == null && t.place.lat != null) Object.assign(r.place, {lat: t.place.lat, lng: t.place.lng});
+    if (t.stars) { r.mean = (r.mean * r.n + t.stars) / (r.n + 1); r.n++; }
+    if (t.stars || t.notes?.trim()) r.visits.push(t);
+    out.set(t.place.key, r);
+  }
+  for (const [k, r] of out) if (!r.visits.length) out.delete(k);
+  return new Map([...out].sort(([, a], [, b]) => b.mean - a.mean || b.n - a.n));
+}
+
 const num = v => typeof v === "number" && isFinite(v), str = v => typeof v === "string" ? v.slice(0, 2000) : "";
 /** A trip from outside this phone with only the fields the log knows, or null. A trip still going on has no end. */
 export function clean(t) {
   if (!t || !str(t.id) || !num(t.start) || !(t.end === null || num(t.end) && t.end >= t.start) || !Array.isArray(t.catches)) return null;
   const p = t.place, wx = ["temp", "wind", "hpa", "change", "rain"];
-  return {id: str(t.id), rev: num(t.rev) ? t.rev : 1, start: t.start, end: t.end, ...(t.draft ? {draft: true} : {}), natural: !!t.natural, artificial: !!t.artificial, notes: str(t.notes),
+  return {id: str(t.id), rev: num(t.rev) ? t.rev : 1, start: t.start, end: t.end, ...(t.draft ? {draft: true} : {}), natural: !!t.natural, artificial: !!t.artificial, notes: str(t.notes), ...([1, 2, 3, 4, 5].includes(t.stars) ? {stars: t.stars} : {}),
     place: p && str(p.name) ? {name: str(p.name), key: str(p.key), ...(num(p.lat) && num(p.lng) ? {lat: p.lat, lng: p.lng} : {})} : null,
     wx: t.wx && wx.every(k => num(t.wx[k])) ? Object.fromEntries(wx.map(k => [k, t.wx[k]])) : null,
     catches: t.catches.filter(c => c && str(c.fish) && num(c.n) && c.n > 0).map(c => ({fish: str(c.fish), n: Math.round(c.n), bait: str(c.bait), kind: c.kind === "artificial" ? "artificial" : "natural",
@@ -105,7 +120,7 @@ export function sync(here, gone, server) {
     const t = clean(doc);
     if (t?.id !== id) continue;
     delete left[id]; news = true;
-    i < 0 ? trips.push(t) : Object.assign(trips[i], {draft: undefined}, t);   // same object: an open form keeps pointing at it
+    i < 0 ? trips.push(t) : Object.assign(trips[i], {draft: undefined, stars: undefined}, t);   // same object: an open form keeps pointing at it
   }
   return {trips: trips.sort(newest), gone: left, news};
 }

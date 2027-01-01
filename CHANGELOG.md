@@ -2,6 +2,14 @@
 
 Newest first, in the style of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There are no version numbers: `main` is what is published.
 
+## 2027-01-01
+
+### Added
+- Stars and an observation for the place, asked when a trip ends. Every place card shows your average and what you wrote, "Seus lugares" in the log lists them from the best, and a point of your own joins the list and the map.
+
+### Fixed
+- Without signal, the card of a place did not change when a trip began or ended.
+
 ## 2026-12-31
 
 ### Added

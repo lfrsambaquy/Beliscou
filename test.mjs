@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {ids as baitModels, size} from "./app/bait3d.js";
 import {canSwim, ids as models} from "./app/fish3d.js";
-import {clean, merge, mine, patterns, sync} from "./app/learn.js";
+import {clean, merge, mine, patterns, ratings, sync} from "./app/learn.js";
 import {habit, moonTable, plan, river, stretches, tide} from "./app/hours.js";
 import {activeRules, areasAt, around, cellsAround, coastKm, daysSince, hourIndex, inSeason, inside, km, largest, localDay, nearestOn, samePond, sky, turns} from "./app/lib.js";
 
@@ -193,6 +193,14 @@ const a1 = {...trip(1, {n: 1}), rev: 10};
 assert.deepEqual(sync([], {}, srv(a1)).trips, [clean(a1)], "a new device gets the trip");
 assert.equal(sync([a1], {}, srv({...a1, rev: 9, notes: "old"})).news, false, "an older copy does not win");
 assert.equal(sync([{...a1}], {}, srv({...a1, rev: 11, notes: "new"})).trips[0].notes, "new");
+assert.equal(sync([{...a1, stars: 4}], {}, srv({...a1, rev: 11})).trips[0].stars, undefined, "a rating taken away elsewhere goes here too");
+// Stars: an average for each place, the best first, and only from one to five
+{
+  const r = ratings([{...trip(1, {at: "A"}), stars: 2}, {...trip(3, {at: "A"}), stars: 5, notes: "sombra"}, {...trip(2, {at: "B"}), stars: 4, place: {name: "B", key: "B", lat: -30, lng: -51}}, trip(4, {at: "C"})]);
+  assert.deepEqual([...r].map(([k, x]) => [k, x.mean, x.n]), [["B", 4, 1], ["A", 3.5, 2]]);
+  assert.ok(r.get("A").visits[0].notes === "sombra" && r.get("B").place.lat === -30);
+  assert.ok(clean({...trip(1, {}), stars: 3}).stars === 3 && !("stars" in clean({...trip(1, {}), stars: 9})) && !("stars" in clean({...trip(1, {}), stars: "5"})));
+}
 assert.deepEqual(sync([a1], {}, new Map()).trips, [a1], "missing on the server is not deleted here");
 assert.equal(sync([a1], {}, srv({id: "t1", gone: true, rev: 12})).trips.length, 0, "deleted on the other device");
 assert.equal(sync([], {t1: 12}, srv(a1)).trips.length, 0, "deleted here, not back from the server");

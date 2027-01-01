@@ -159,14 +159,39 @@ async function trip(browser, {device, places, dark}) {
   await $("button:text-is('Terminar pescaria')").tap();
   await $("nav .live").waitFor({state: "detached"});
 
+  // The place gets stars and an observation, and its card shows them
+  await reach($(".rate button").nth(3));
+  await $("#log textarea").first().fill("Boa sombra e banheiro limpo");
+  await fits("Stars"); await shot("stars");
+  await $("button:text-is('Pronto')").first().tap();
+  assert.deepEqual((await trips()).map(t => [t.stars, t.notes]), [[4, "Boa sombra e banheiro limpo"]]);
+  await $("#log details:has(button:text-is('Ver em Lugares')) > summary").first().tap();
+  await fits("Your places"); await shot("spots");
+  await $("button:text-is('Ver em Lugares')").first().tap();
+  assert.match(await $("#list [open]").first().innerText(), /★ 4,0 \(1\)[^]*Boa sombra/);
+  await $("[data-tab=log]").tap();
+
   // A past trip
   await $("button:text-is('Anotar uma passada')").tap();
   await $(".tap").first().tap();
   await $(".chip").first().tap();
   await $(".saverow .big").tap();
   await $("button:text-is('Guardar pescaria')").tap();
+  await $("button:text-is('Agora não')").tap();
+
+  // A place of your own: a name, stars, and it joins the list
+  await $("button:text-is('Começar agora')").tap();
+  await page.evaluate(() => { const saved = JSON.parse(localStorage["pesca:trips"]); saved.v[0].start -= 36e5; localStorage["pesca:trips"] = JSON.stringify(saved); });
+  await page.reload();
+  await $("button:text-is('Terminar pescaria')").tap();
+  await $("#log input[list]").first().fill("Barranco do teste");
+  await $(".rate button").nth(4).tap();
+  await $("button:text-is('Pronto')").first().tap();
+  await $("[data-tab=where]").tap();
+  assert.match(await $("#list .own summary").innerText(), /Barranco do teste[^]*★ 5,0/);
+  await $("[data-tab=log]").tap();
   const all = await trips();
-  assert.ok(all.length === 2 && all.every(t => t.end && !t.draft));
+  assert.ok(all.length === 3 && all.every(t => t.end && !t.draft));
 
   // The backup carries the photo to another phone
   await page.evaluate(() => { navigator.canShare = undefined; });
@@ -177,8 +202,8 @@ async function trip(browser, {device, places, dark}) {
   second.setDefaultTimeout(5000); second.on("pageerror", e => errors.push(e.message));
   await second.goto(HOME); await second.locator("#town").selectOption("Torres"); await second.locator("[data-tab=log]").tap();
   await second.locator("#log input[type=file]").setInputFiles({name: "copia.json", mimeType: "application/json", buffer: readFileSync(copy)});
-  await second.locator("text=2 pescarias recuperadas e 1 foto.").waitFor();
-  await second.locator("#log details.place > summary").first().tap();
+  await second.locator("text=3 pescarias recuperadas e 1 foto.").waitFor();
+  await second.locator("#log h3:text-is('Suas pescarias') ~ details.place > summary").nth(1).tap();
   await second.locator(".catch .shot img").waitFor();
   await second.waitForFunction(() => document.querySelector(".catch .shot img").naturalWidth === 1600);
   await other.close();

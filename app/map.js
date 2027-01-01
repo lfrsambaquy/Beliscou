@@ -1,5 +1,5 @@
 // Leaflet with OpenStreetMap, free and without a key. Where tiles are blocked, a map of the state drawn from `geo` instead.
-const COLOR = {pond: "#e8502f", rio: "#2b83a0", mar: "#0b5f57", other: "#6b5b95"};
+const COLOR = {pond: "#e8502f", rio: "#2b83a0", mar: "#0b5f57", other: "#6b5b95", own: "#b07a00"};
 const RS = [-29.9, -53.3];
 
 /** Towns, borders and lagoons. Everything that is not land shows the background, which is water. */

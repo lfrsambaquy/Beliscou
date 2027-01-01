@@ -28,6 +28,8 @@ Newest at the bottom of each group. To reverse one, add a line saying what chang
 
 **The log must admit it does not know.** With few trips, luck looks like a pattern. The log compares with shuffled trips and says when something may be chance. See [How it learns](beliscou-architecture.md#how-it-learns).
 
+**Stars belong to the trip, not to the place.** The log asks for them when a trip ends, and the place shows the average, as `ratings()` in `learn.js` works it out. So a place can get better or worse over the years, and the backup and the account sync carry the stars with the trip. They are yours only: public ratings need accounts, a server and someone to remove abuse, and they give away places. A point that is not on the list joins it once it has stars.
+
 **No social feed.** It is for one person, and shared catches give away places.
 
 **The 3D fish is a toy.** It says so on screen. The photo is what helps to tell a fish.

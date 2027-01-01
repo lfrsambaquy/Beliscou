@@ -24,6 +24,8 @@ flowchart LR
   app --> work
   work3d --> work[work.js]
   app --> hourcard[hourcard.js]
+  app --> rate[rate.js]
+  log --> rate
   hourcard --> hours[hours.js]
   hours --> lib
   work3d --> bait3d
@@ -59,6 +61,7 @@ flowchart LR
 | `app/app.js` | The page: position, tabs, filters, place and fish cards, weather, water, rules |
 | `app/log.js` | The trip log: trips, the three-tap catch, backup, weather of a trip |
 | `app/learn.js` | What trips can and cannot say; also cleans, merges and syncs trips. Pure functions |
+| `app/rate.js` | The stars of a place: the ones to tap, the average and what you wrote |
 | `app/lib.js` | Distances, seasons, active rules, moon, tides, point in polygon. Pure functions |
 | `app/cloud.js` | Sends and receives trips through the viewer's Claude account |
 | `app/map.js` | Leaflet map: OpenStreetMap tiles, or the built-in map when `geo` is given |
@@ -142,7 +145,8 @@ Photos are too big for `localStorage`. They are in IndexedDB, database `beliscou
   place: {name, key, lat, lng}, // or null; a typed place may have no position
   natural, artificial,          // baits tried, also when nothing was caught
   catches: [{fish, n, bait, kind, kept, cm, est, pics, at}],   // kind: "natural" or "artificial"; est: cm came from a photo; pics: ids of up to 4 photos; the last four are optional
-  notes,
+  notes,                        // what you saw; shown with the stars on the card of the place
+  stars,                        // 1 to 5 for the place on that day, or absent
   wx: {temp, wind, hpa, change, rain}               // or null; change is the pressure against a day before
 }
 ```

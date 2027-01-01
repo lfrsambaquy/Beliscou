@@ -2,11 +2,11 @@
 :root { --logo-green: #0b5f57; --logo-cream: #f4ecd6; --logo-orange: #e8502f;
   --bg: var(--logo-cream); --card: #fff; --ink: #0a2f2b; --soft: #4b5f57; --line: #dccfae; --main: var(--logo-green); --on-main: #fff;
   --stop: #a02a12; --stop-bg: #fbd9cf; --ok: #17603a; --ok-bg: #d9eedd; --check: #6f4300; --check-bg: #fde0ae;
-  --pond: var(--logo-orange); --rio: #2b83a0; --mar: var(--logo-green); --other: #6b5b95; color-scheme: light dark; }
+  --pond: var(--logo-orange); --rio: #2b83a0; --mar: var(--logo-green); --other: #6b5b95; --star: #8f5300; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg: #08211f; --card: #0f3330; --ink: var(--logo-cream); --soft: #b9c4b0; --line: #24504b; --main: var(--logo-cream); --on-main: var(--logo-green);
-  --stop: #ffb3a1; --stop-bg: #54201a; --ok: #a5dcb4; --ok-bg: #17472f; --check: #f3c987; --check-bg: #4a3411; --pond: var(--logo-orange); --rio: #62b4cc; --mar: #7fd0c2; --other: #c3b4e6; } }
+  --stop: #ffb3a1; --stop-bg: #54201a; --ok: #a5dcb4; --ok-bg: #17472f; --check: #f3c987; --check-bg: #4a3411; --pond: var(--logo-orange); --rio: #62b4cc; --mar: #7fd0c2; --other: #c3b4e6; --star: #f3c987; } }
 :root[data-theme=dark] { --bg: #08211f; --card: #0f3330; --ink: var(--logo-cream); --soft: #b9c4b0; --line: #24504b; --main: var(--logo-cream); --on-main: var(--logo-green);
-  --stop: #ffb3a1; --stop-bg: #54201a; --ok: #a5dcb4; --ok-bg: #17472f; --check: #f3c987; --check-bg: #4a3411; --pond: var(--logo-orange); --rio: #62b4cc; --mar: #7fd0c2; --other: #c3b4e6; color-scheme: dark; }
+  --stop: #ffb3a1; --stop-bg: #54201a; --ok: #a5dcb4; --ok-bg: #17472f; --check: #f3c987; --check-bg: #4a3411; --pond: var(--logo-orange); --rio: #62b4cc; --mar: #7fd0c2; --other: #c3b4e6; --star: #f3c987; color-scheme: dark; }
 :root[data-theme=light] { color-scheme: light; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -260,3 +260,11 @@ details.care { padding: 9px 12px; margin: 4px 0 10px; }
 .key { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .9rem; color: var(--soft); } .key span { display: flex; align-items: flex-end; gap: 6px; } .key i { width: 10px; } .key .best { height: 20px; } .key .good, .key .bad { height: 13px; } .key .off { height: 5px; }
 .defeso { background: var(--check-bg); color: var(--check); border-radius: 12px; padding: 10px 12px; }
 #hours select { width: 100%; min-width: 0; }
+
+/* Your stars for a place */
+.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: 4px 0 8px; }
+.rate button { width: 46px; min-height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--star); font-size: 2.1rem; line-height: 1; } .rate span { margin-left: 8px; color: var(--soft); }
+.stars { color: var(--star) !important; font-weight: 600; white-space: nowrap; }
+.reviews { margin: 10px 0; } .reviews p { margin: 6px 0 0; overflow-wrap: anywhere; white-space: pre-line; } .reviews small { color: var(--soft); margin-right: 8px; }
+.place.own > summary b::before { background: #b07a00; }
+.said { display: block; }

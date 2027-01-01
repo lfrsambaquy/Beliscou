@@ -2,12 +2,13 @@
 // Only a rounded position goes out, to fetch the weather of the trip. Photos never leave the phone (photos.js).
 import {dangerTag} from "./care.js";
 import {inSeason} from "./lib.js";
-import {caught, EACH, FIRST, hours, merge, mine, patterns, sync} from "./learn.js";
+import {caught, EACH, FIRST, hours, merge, mine, patterns, ratings, sync} from "./learn.js";
 import {openMeasure} from "./measure.js";
 import * as photos from "./photos.js";
+import {badge, picker, reviews} from "./rate.js";
 
-export function openLog({root, el, sheet, care, measure, which, saved, species, getJSON, about, num, places, here, changed, forecast, saveFile, cloud}) {
-  let trips = saved.get("trips") || [], gone = saved.get("gone") || {}, open = null, form = null, message = "", account = null, kept = cloud ? "late" : "local", stale = false, details = false, ready = null, timer;
+export function openLog({root, el, sheet, care, measure, which, saved, species, getJSON, about, num, places, here, changed, forecast, saveFile, cloud, gps, show}) {
+  let trips = saved.get("trips") || [], gone = saved.get("gone") || {}, open = null, form = null, message = "", account = null, kept = cloud ? "late" : "local", stale = false, details = false, ready = null, rating = null, timer;
   const done = () => trips.filter(t => t.end && !t.draft), live = () => trips.find(t => !t.end);
   const day = ms => new Date(ms).toLocaleDateString("pt-BR", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
   const clock = ms => new Date(ms).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
@@ -82,7 +83,7 @@ export function openLog({root, el, sheet, care, measure, which, saved, species, 
     if (any) { keepAll(); if (!form && !open) draw(); }
   }
 
-  const placeOf = p => ({name: p.name, key: `${p.type}:${p.name}:${p.town || ""}`, lat: p.lat, lng: p.lng});
+  const placeOf = p => ({name: p.name, key: p.own || `${p.type}:${p.name}:${p.town || ""}`, lat: p.lat, lng: p.lng});
   const newTrip = (place, start, end) => ({id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, place, start, end, natural: false, artificial: false, catches: [], notes: "", wx: null});
 
   function begin(p) {
@@ -189,29 +190,56 @@ export function openLog({root, el, sheet, care, measure, which, saved, species, 
 
   const lookAll = c => c.pics.length < 2 ? lookAt(c.pics[0], fishName(c.fish)) : sheet(fishName(c.fish), el("div.shots", ...c.pics.map(id => shot(id, () => lookAt(id, fishName(c.fish))))));
 
-  function editor(t) {
-    const keep = () => { keepAll(); changed(); }, all = places(), names = Object.assign(document.createElement("datalist"), {id: "places"});
+  const keep = () => { keepAll(); changed(); };
+  /** The place of a trip, from the list or in your own words. `rename`: a new name for the same point. */
+  function whereField(t, rename) {
+    const all = places(), names = Object.assign(document.createElement("datalist"), {id: "places"});
     const full = p => `${p.name}${p.town ? `, ${p.town}` : ""}`;
     names.append(...all.map(p => new Option(full(p))));
     const known = all.find(p => placeOf(p).key === t.place?.key);
     const where = input({type: "text", value: known ? full(known) : t.place?.name || "", placeholder: "Escolha ou escreva", maxLength: 80}, e => {
       const v = e.target.value.trim(), p = all.find(x => full(x) === v), pos = here();
       // A place that is not on the list gets this phone's position only during a trip that is happening now.
-      t.place = p ? placeOf(p) : v ? {name: v, key: `meu:${v}`, ...(!t.end && pos ? {lat: pos.lat, lng: pos.lng} : {})} : null;
+      t.place = p ? placeOf(p) : v ? {name: v, key: `meu:${v}`, ...(rename && t.place?.lat != null ? {lat: t.place.lat, lng: t.place.lng} : !t.end && pos ? {lat: pos.lat, lng: pos.lng} : {})} : null;
       t.wx = null; keep();
     });
     where.setAttribute("list", "places");
+    return [field(rename ? "Nome do lugar" : "Lugar", where), names];
+  }
+
+  const notesField = (t, label, placeholder) => field(label, Object.assign(el("textarea"), {rows: 3, maxLength: 2000, value: t.notes, placeholder, oninput: e => { t.notes = e.target.value; keepAll(); }, onchange: changed}));
+  const rateFields = (t, after) => [picker(el, t.stars || 0, n => { if (n) t.stars = n; else delete t.stars; keep(); after?.(n); }),
+    notesField(t, "Observações", "Acesso, sombra, estacionamento, movimento, o que funcionou…")];
+
+  /** Asked once, when a trip ends. A place of your own can get a better name and the exact point. */
+  function rateCard(t) {
+    const own = !t.place || t.place.key.startsWith("meu:"), label = n => n ? "Pronto" : "Agora não", out = button(label(t.stars), () => { rating = null; draw(); weatherForAll(); });
+    const say = el("p.note", !own ? "" : !t.place ? "Dê um nome para guardar este lugar." : t.place.lat != null ? "Com estrelas, este lugar entra na sua lista e no mapa." : "Sem posição, este lugar aparece só no diário.");
+    const here = own && gps && Date.now() - t.end < 36e5 && button("Marcar onde estou agora", async () => {
+      say.textContent = "Procurando você…";
+      try { const p = await gps(); t.place = {name: "Meu lugar", key: "meu:Meu lugar", ...t.place, lat: p.lat, lng: p.lng}; t.wx = null; keep(); draw(); weatherForAll(); } catch { say.textContent = "Não consegui achar você. O lugar fica com o ponto de antes."; }
+    }, ".alt");
+    return el("section.card", el("h2", t.place && !own ? `Como foi em ${t.place.name}?` : "Como foi este lugar?"), ...(own ? whereField(t, true) : []), ...rateFields(t, n => { out.textContent = label(n); }), say,
+      el("div.actions", out, here));
+  }
+
+  function spotList() {
+    const all = [...ratings(done()).values()];
+    return all.length ? [el("h3", "Seus lugares"), ...all.map(r => el("details.place", el("summary", el("b", r.place.name), el("span.sub", `Última: ${day(r.visits[0].start)}`), el("span.tags", badge(el, num, r) || el("span", "Sem nota"))),
+      reviews(el, day, r, 20), r.place.lat == null ? el("p.note", "Este lugar não tem posição no mapa.") : el("div.actions", button("Ver em Lugares", () => show(r.place)))))] : [];
+  }
+
+  function editor(t) {
     const time = key => input({type: "datetime-local", value: localTime(t[key])}, e => { const v = +new Date(e.target.value); if (v) { t[key] = v; t.wx = null; keep(); } });
-    const notes = Object.assign(el("textarea"), {rows: 2, value: t.notes, placeholder: "Profundidade, cor da água, o que funcionou…", oninput: e => { t.notes = e.target.value; keepAll(); }});
-    const facts = [field("Lugar", where), names, field("Começo", time("start")), t.end && field("Fim", time("end")), field("Anotações", notes)];
-    const more = el("details.more", el("summary", "Lugar, horário e anotações"), ...facts);
+    const past = t.end && !t.draft, facts = [...whereField(t), field("Começo", time("start")), t.end && field("Fim", time("end")), !past && notesField(t, "Observações", "Profundidade, cor da água, o que funcionou…")].filter(Boolean);
+    const more = el("details.more", el("summary", past ? "Lugar e horário" : "Lugar, horário e observações"), ...facts);
     more.open = details; more.ontoggle = () => { details = more.open; };
     const fish = form?.trip === t.id ? catchPanel(t) : el("div", el("p", el("b", t.end ? "Que peixes você pegou?" : "Pegou? Toque no peixe.")), fishGrid(t));
     return [...(t.draft ? facts : []), fish,
       ...t.catches.map((c, i) => fixable(t, c, i)).reverse(),
       el("p.note", "Marque toda isca que você tentou, mesmo sem pegar nada:"),
       el("div.two", check("Isca natural", t.natural, e => { t.natural = e.target.checked; keep(); }), check("Isca artificial", t.artificial, e => { t.artificial = e.target.checked; keep(); })),
-      t.draft ? "" : more];
+      ...(past ? [el("p", el("b", "Nota do lugar")), ...rateFields(t)] : []), t.draft ? "" : more];
   }
 
   const remove = t => button("Apagar", e => {
@@ -223,6 +251,7 @@ export function openLog({root, el, sheet, care, measure, which, saved, species, 
     const end = t.end || Date.now();
     if (end <= t.start || end > Date.now() + 6e4) { message = end <= t.start ? "O fim precisa ser depois do começo." : "O fim não pode estar no futuro."; return draw(); }
     if (end - t.start > 48 * 36e5) { message = "Mais de 48 horas em uma pescaria? Corrija o começo ou o fim."; if (!t.end) { t.end = end; t.draft = true; keepAll(); } return draw(); }
+    if (!t.end || t.draft) rating = t.id;
     t.end = end; delete t.draft; close(); open = null; message = "Pescaria guardada."; trips.sort((a, b) => b.start - a.start); store(); weatherForAll();
   }
 
@@ -269,6 +298,8 @@ export function openLog({root, el, sheet, care, measure, which, saved, species, 
     stale = false;
     const now = live(), draft = trips.find(t => t.draft), out = [];
     if (message) { out.push(Object.assign(el("p.banner.check", message), {role: "status"})); message = ""; }
+    const rated = trips.find(t => t.id === rating && t.end && !t.draft);
+    if (rated) out.push(rateCard(rated));
     if (now) out.push(el("section.card", el("h2", now.place?.name ? `Pescando em ${now.place.name}` : "Pescando agora"), el("p.timer", span(Date.now() - now.start), el("small", ` desde ${clock(now.start)}`)), ...editor(now),
       el("div.actions", button("Terminar pescaria", () => finish(now)), remove(now))));
     else if (draft) out.push(el("section.card", el("h2", "Pescaria passada"), ...editor(draft), el("div.actions", button("Guardar pescaria", () => finish(draft)), remove(draft))));
@@ -276,11 +307,11 @@ export function openLog({root, el, sheet, care, measure, which, saved, species, 
       el("div.actions", button("Começar agora", () => begin()), button("Anotar uma passada", () => {
         const end = Math.floor(Date.now() / 36e5) * 36e5; trips.unshift({...newTrip(null, end - 3 * 36e5, end), draft: true}); store();
       }, ".alt"))));
-    out.push(learned());
+    out.push(learned(), ...spotList());
     const list = done();
     if (list.length) out.push(el("h3", "Suas pescarias"));
     for (const t of list) {
-      const d = el("details.place", el("summary", el("b", t.place?.name || "Sem lugar"), el("span.sub", `${day(t.start)}, ${span(t.end - t.start)}`), el("span.tags", caught(t) ? el("span.good", many(caught(t), "peixe", "peixes")) : el("span", "Sem peixe"))));
+      const d = el("details.place", el("summary", el("b", t.place?.name || "Sem lugar"), el("span.sub", `${day(t.start)}, ${span(t.end - t.start)}`), el("span.tags", t.stars && el("span.stars", `★ ${t.stars}`), caught(t) ? el("span.good", many(caught(t), "peixe", "peixes")) : el("span", "Sem peixe"))));
       const body = () => [t.wx ? el("p", `${num(t.wx.temp)}°C, vento ${num(t.wx.wind)} km/h, ${num(t.wx.rain, 1)} mm de chuva, ${num(t.wx.hpa)} hPa (${t.wx.change >= 0 ? "+" : "−"}${num(Math.abs(t.wx.change), 1)} em um dia).`)
         : el("p.note", t.place?.lat == null ? "Sem tempo: este lugar não tem posição no mapa." : forecast ? "Sem previsão guardada para esta data." : "O tempo entra quando houver conexão."), ...editor(t), el("div.actions", button("Pronto", () => finish(t)), remove(t))];
       if (open === t.id) { d.open = true; d.append(...body()); }
@@ -297,7 +328,7 @@ export function openLog({root, el, sheet, care, measure, which, saved, species, 
   draw(); weatherForAll();
   cloud?.({changed: receive, status: s => { if (s === kept) return; kept = s; if (!live() && !form && !open && !root.contains(document.activeElement)) draw(); }}).then(a => { account = a; send(); }).catch(() => { kept = "local"; });
   if (cloud) addEventListener("online", send);
-  const page = {draw, begin, live: () => !!live(), place: key => mine(done(), {place: key}), hour: () => patterns(done()).find(x => x.factor === "Horário"), fish: id => mine(done(), {fish: id}), noted: () => keepAll(),
+  const page = {draw, begin, live: () => !!live(), place: key => mine(done(), {place: key}), spots: () => ratings(done()), hour: () => patterns(done()).find(x => x.factor === "Horário"), fish: id => mine(done(), {fish: id}), noted: () => keepAll(),
     // A catch not saved yet, for the page to put back after a reload.
     halfway: () => form,
     resume(d) {

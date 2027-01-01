@@ -9,6 +9,7 @@ import {openHours} from "./hourcard.js";
 import {askFish} from "./identify.js";
 import {showKnots} from "./knot3d.js";
 import {openMap} from "./map.js";
+import {badge, reviews} from "./rate.js";
 import {stop} from "./stage3d.js";
 import {WORK} from "./work.js";
 import {workPlayer} from "./work3d.js";
@@ -203,11 +204,18 @@ function showRules(p, uf) {
 // ---------- places
 
 const BIG = ["Porto Alegre", "Caxias do Sul", "Pelotas", "Santa Maria", "Passo Fundo", "Uruguaiana", "Rio Grande", "Torres", "Bagé", "Ijuí", "Erechim"];
-const key = p => `${p.type}:${p.name}:${p.town || ""}`;
+const key = p => p.own || `${p.type}:${p.name}:${p.town || ""}`;
 const RELEASE = {sim: ["good", "Dá para soltar"], talvez: ["warn", "Talvez dê para soltar"]};
 const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-function yours(m) {
-  return m.trips ? el("p.yours", `Você aqui: ${plural(m.trips, "pescaria", "pescarias")}, ${plural(m.n, "peixe", "peixes")}, ${num(m.n / m.hours, 1)} por hora${m.bait ? `, mais com ${m.bait}` : ""}.`) : null;
+/** What the log knows about a place: trips, and what you thought of it. */
+function yours(p) {
+  const m = log.place(key(p)), r = log.spots().get(key(p));
+  return m.trips ? el("div", el("p.yours", `Você aqui: ${plural(m.trips, "pescaria", "pescarias")}, ${plural(m.n, "peixe", "peixes")}, ${num(m.n / m.hours, 1)} por hora${m.bait ? `, mais com ${m.bait}` : ""}.`), reviews(el, ms => dayName(ms), r)) : null;
+}
+const starred = p => badge(el, num, log.spots().get(key(p)));
+/** Places of your own, once you gave them stars. */
+function ownSpots() {
+  return [...log?.spots().values() || []].filter(r => r.n && r.place.lat != null && r.place.key.startsWith("meu:")).map(r => ({name: r.place.name, own: r.place.key, lat: r.place.lat, lng: r.place.lng, type: "own", exact: true, sub: "Lugar seu"}));
 }
 const fishHere = p => Object.assign(el("button.btn", log.live() ? "Ver pescaria em andamento" : "Pescar aqui"), {onclick: () => { tab("log"); log.begin(p); }});
 const dist = p => p.km < 1 ? "aqui perto" : `${p.exact ? "" : "cerca de "}${num(p.km)} km`;
@@ -220,8 +228,8 @@ function pondCard(p) {
   const ok = el("small");
   notes.setAttribute("aria-label", `Minhas anotações sobre ${p.name}`);
   notes.oninput = () => { ok.textContent = saved.set("nota:" + key(p), notes.value) ? "Salvo" : "Não foi possível salvar"; log.noted(); };
-  return el("details.place.pond", el("summary", el("b", p.name), el("span.sub", `${p.town}, ${dist(p)}`), el("span.tags", p.release && el("span." + RELEASE[p.release[0]][0], RELEASE[p.release[0]][1]), status, notes.value && el("span", "Com anotação"))),
-    yours(log.place(key(p))),
+  return el("details.place.pond", el("summary", el("b", p.name), el("span.sub", `${p.town}, ${dist(p)}`), el("span.tags", starred(p), p.release && el("span." + RELEASE[p.release[0]][0], RELEASE[p.release[0]][1]), status, notes.value && el("span", "Com anotação"))),
+    yours(p),
     row("Soltar o peixe", p.release ? p.release[1] : el("i", "Não encontrado. Em muitos lugares todo peixe fisgado é cobrado e não volta: pergunte antes.")),
     row("Preço", p.price), row("Dias e horário", p.open), row("Regras e dicas", p.rules),
     row("Peixes", p.fish && p.fish.map(id => byId(id).name + (p.sport?.includes(id) ? " (só pesque e solte)" : "")).join(", ")),
@@ -250,8 +258,8 @@ function waterCard(p) {
   const names = (ids = [], also = []) => (ids.length || also.length) > 0 && el("div", ids.length > 0 && el("div.picks", ...[...ids].sort((a, b) => byId(b).native - byId(a).native).map(id =>
     Object.assign(el("button.pick", byId(id).name + (banned(id) ? " (soltar)" : "")), {onclick: () => openCard("fish", id)}))), also.length > 0 && el("p.note", `${ids.length ? "Também" : "Sem ficha aqui"}: ${also.join(", ")}.`));
   return el("details.place." + p.type, el("summary", el("b", p.name), el("span.sub", p.kind === "rio" ? `${KIND.rio}, ponto mais perto a ${p.km < 1 ? "menos de 1" : num(p.km)} km` : `${KIND[p.kind]}, ${p.town}, ${dist(p)}`),
-      el("span.tags", p.closed ? el("span.bad", "Área protegida, não pesque") : season && el("span.bad", "Em defeso, com limites"))),
-    yours(log.place(key(p))),
+      el("span.tags", starred(p), p.closed ? el("span.bad", "Área protegida, não pesque") : season && el("span.bad", "Em defeso, com limites"))),
+    yours(p),
     p.closed && el("p", el("b", p.closed)),
     row("Peixes registrados aqui", names(p.fish, p.also)), row("Citados por guia de pesca, sem registro aqui", names(p.cited, p.alsoCited)),
     row("Sem lista para este lugar. Comuns na mesma bacia", names(p.basin)), !p.fish && !p.cited && !p.basin && el("p", "Nenhuma fonte lista os peixes daqui."),
@@ -266,15 +274,15 @@ function waterCard(p) {
 }
 
 
-const extraCard = p => el("details.place." + p.type, el("summary", el("b", p.name), el("span.sub", `${p.sub}, ${dist(p)}`)),
-  el("p", "Mapeado por voluntários do OpenStreetMap. Estar no mapa não quer dizer que a pesca é permitida."),
-  yours(log.place(key(p))), el("div.actions", fishHere(p), link("Ver no Google Maps", google(`${p.lat},${p.lng}`), ".btn.alt"), link("Como chegar", route(`${p.lat},${p.lng}`), ".btn.alt")));
+const extraCard = p => el("details.place." + p.type, el("summary", el("b", p.name), el("span.sub", `${p.sub}, ${dist(p)}`), el("span.tags", starred(p))),
+  el("p", p.own ? "Você guardou este lugar no diário. Ele só aparece para você." : "Mapeado por voluntários do OpenStreetMap. Estar no mapa não quer dizer que a pesca é permitida."),
+  yours(p), el("div.actions", fishHere(p), link("Ver no Google Maps", google(`${p.lat},${p.lng}`), ".btn.alt"), link("Como chegar", route(`${p.lat},${p.lng}`), ".btn.alt")));
 
 function showPlaces() {
   const p = state.pos, f = state.filter, want = t => f === "all" || f === t, r = state.radius;
   state.zones = want("rio") && state.force.some(x => x.from) ? nearest(dams, p, dams.length).filter(x => x.km <= r + 2) : [];
   const rivers = want("rio") ? watersNear("rio", p, r, f === "rio" ? 3 : 0) : [], few = f === "all" ? rivers.slice(0, FEW) : rivers;
-  const mapped = state.extra.map(x => ({...x, km: km(p, x)})).filter(x => want(x.type) || (f === "all" && x.type === "other"));
+  const mapped = [...state.extra, ...ownSpots().filter(x => km(p, x) <= r)].map(x => ({...x, km: km(p, x)})).filter(x => want(x.type) || (f === "all" && ["other", "own"].includes(x.type)));
   state.places = [...(want("pond") ? around(ponds.filter(x => !state.release || x.release).map(x => ({...x, type: "pond"})), p, r) : []), ...few,
     ...(want("mar") ? watersNear("mar", p, r, f === "mar" ? 3 : 0) : []), ...mapped].sort((a, b) => a.km - b.km);
   show("list", ...state.places.map(x => { const c = x.exact ? extraCard(x) : x.type === "pond" ? pondCard(x) : waterCard(x); c.id = "p:" + key(x); return c; }),
@@ -288,6 +296,15 @@ function showPlaces() {
   show("search", el("span", "Procurar no Google Maps:"), ...[["Pesque e pague", "pesque e pague"], ["Loja de pesca", "loja de pesca"], ["Rampa de barco", "rampa para barco"]]
     .map(([t, q]) => link(t, google(`${q} perto de ${town}, RS`), ".btn.alt")));
   map.draw(state);
+}
+
+/** From the log: the card of a place, moving there when it is not on the list now. */
+function showSpot(s) {
+  const card = () => $("p:" + s.key);
+  tab("where");
+  if (!card()) { filter("all"); if (!card()) { $("town").value = ""; go({lat: s.lat, lng: s.lng}); } }
+  const c = card();
+  if (c) { c.open = true; c.scrollIntoView({block: "start"}); }
 }
 
 function openPlace(p) {
@@ -557,12 +574,12 @@ async function start() {
   $("town").append(...Object.keys(towns).sort((a, b) => a.localeCompare(b, "pt")).map(t => new Option(t, t)));
   $("radius").value = state.radius;
   map = openMap("map", (lat, lng) => { $("town").value = ""; go({lat, lng}); }, openPlace, geo, [...spots].sort((a, b) => BIG.includes(b.town) - BIG.includes(a.town)));
-  log = openLog({root: $("log"), el, sheet: guide.sheet, care: s => careBox(s, {el, link, hurt: guide.hurt, brief: true}), measure: s => guide.ruler(s?.min?.cm, s?.name), which: () => { tab("fish"); view("which"); }, saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
+  log = openLog({root: $("log"), el, sheet: guide.sheet, care: s => careBox(s, {el, link, hurt: guide.hurt, brief: true}), measure: s => guide.ruler(s?.min?.cm, s?.name), which: () => { tab("fish"); view("which"); }, gps: HOSTED || !navigator.geolocation ? null : () => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(g => ok({lat: g.coords.latitude, lng: g.coords.longitude}), no, {timeout: 15000, enableHighAccuracy: true})), saved, species, getJSON, about, num, here: () => state.pos && {...state.pos, name: $("where").textContent},
     places: () => [...ponds.map(x => ({...x, type: "pond"})), ...waters.map(x => ({...x, type: typeOf(x), fish: fishOf(x)})),
-      ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra],
+      ...spots.map(x => ({...x, type: x.kinds.includes("mar") ? "mar" : "rio", name: x.water})), ...state.extra, ...ownSpots()], show: showSpot,
     ...(HOSTED ? {cloud: window.claude && connect, forecast: p => { const s = nearest(spots.filter(x => weather.spots[x.town]), p)[0]; return s?.km <= 90 ? weather.spots[s.town] : null; },
       saveFile: async (filename, data) => { const d = await window.claude?.use("downloads"); if (!d) throw new Error("no downloads here"); await d.save({filename, data}); }} : {}),
-    changed: () => { fishing(); if (state.pos && state.found !== null) { showPlaces(); showFish(); } }});
+    changed: () => { fishing(); if (state.pos) { showPlaces(); showFish(); } }});
   best = openHours($("hours"), {el, link, species, banned, inSeason, month: () => localDay(new Date()).month, saved, num, hhmm, dayName, closed: () => state.force.some(r => r.from), toRules: () => tab("rules"), yours: log.hour});
   map.draw({places: ponds.map(x => ({...x, type: "pond"}))});
   $("me").onclick = $("start").onclick = locate;
